@@ -1,4 +1,4 @@
-# App Store listing (version 1.0)
+# App Store listing (version 1.1, draft; 1.0 is live)
 
 Text entered in App Store Connect. Keep it in step with the app; reuse it for updates.
 
@@ -19,6 +19,14 @@ Text entered in App Store Connect. Keep it in step with the app; reuse it for up
 | Content rights | Contains third-party content with the rights to use it: the USCIS civics lists are U.S. government works |
 | Encryption | Exempt (`ITSAppUsesNonExemptEncryption` = NO in the build) |
 | Sign-in required for review | No |
+
+## What's New in 1.1
+
+Bangla help language, in preview. Choose বাংলা on the welcome screen or in Settings to see menus, instructions and the meaning of every civics question in Bangla. The official questions and answers always stay in English. The Bangla is a draft and has not been reviewed by a bilingual expert.
+
+Also in this update:
+- Corrected one answer on the 2025 test list that had extra text attached (the American Indian tribes question).
+- Clearer notes on questions whose answers change after elections.
 
 ## Promotional text (170)
 
@@ -50,6 +58,9 @@ Enter your own milestone dates, follow a four-stage preparation guide with links
 PRIVATE BY DESIGN
 No account needed. Your progress stays on your iPhone. Speech recognition runs on your device. No ads and no tracking.
 
+BANGLA HELP (PREVIEW)
+Turn on Bangla in Settings to read menus, instructions and question meanings in Bangla. Official questions and answers stay in English. The Bangla is a draft that has not been reviewed by a bilingual expert.
+
 IMPORTANT
 OathSteps is a private study tool. It is not affiliated with USCIS or any government agency. It does not give legal advice and does not decide eligibility. Questions and answers come from the official USCIS civics lists. They are machine-checked against the official documents and not yet reviewed by an expert. Some answers change after elections or depend on where you live, and the app tells you to check the official source.
 
@@ -62,6 +73,8 @@ To see a learner with history, tap "Explore with a demo learner's history" on th
 The questions come from the public USCIS civics test lists, which are U.S. government works. OathSteps is not affiliated with USCIS and says so on the welcome screen, in Settings and in the description.
 
 The microphone and speech recognition are requested only when the user chooses to answer aloud. Recognition runs on the device only and no audio leaves the iPhone. Notifications are local reminders the user turns on.
+
+New in 1.1: a Bangla help language, labeled as a preview. Switch it on the welcome screen or in Settings under "Study language".
 
 ## Screenshots
 
