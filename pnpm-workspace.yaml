@@ -11,5 +11,14 @@ ignoredBuiltDependencies:
 # Security overrides for transitive dependencies with published advisories (pnpm audit --prod).
 # mysql2 is better-auth's optional MySQL adapter (unused here); deepmerge-ts is Prisma's config loader.
 overrides:
-  mysql2: ">=3.23.1"
+  mysql2: "^3.25.0"
   deepmerge-ts: ">=8.0.0"
+  # Added 2027-01-01. effect, cross-spawn and fast-uri come with the Prisma CLI; undici and parse5 with the
+  # test tools (vite is pinned as a dev dependency instead, since overrides do not reach an auto-installed peer); semver with build tools. Each stays in its current major version. Remove once parents catch up.
+  effect: "^3.22.1"
+  cross-spawn: "^7.1.1"
+  undici@8: "^8.12.2"
+  parse5@8: "^8.1.1"
+  fast-uri@3: "^3.1.9"
+  semver@6: "^6.3.2"
+  semver@7: "^7.8.6"
