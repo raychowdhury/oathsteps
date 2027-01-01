@@ -14,6 +14,8 @@ import Testing
         #expect(c.guide.allItems.count == 18)
         #expect(c.english.reading.count == 12)
         #expect(c.question("2025-001")?.number == 1)
+        #expect(c.question("2025-117")?.answers.last?.text == "Tuscarora")
+        #expect(c.question("2025-117")?.note == "For a complete list of tribes, please visit bia.gov.")
         #expect(c.topics(.v2025, special: false).flatMap(\.questionIds).count == 128)
         #expect(!c.pack(.v2025).review.humanReviewed)
     }

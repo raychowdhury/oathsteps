@@ -9,7 +9,11 @@ Draft Bangla for the remaining 208 civics questions, so both banks are covered (
 
 Full `pnpm verify` passed on 2027-01-01 on the working tree that became this commit: localization drift, content validation, typecheck, lint, 126 unit tests, build, 41 browser tests, 80 Swift core tests, 7 iPhone UI tests (account test included, against an isolated local database). Evidence: `.harness/evidence/latest.json`, recorded before the commit, so it names parent 3e33dd3 with a dirty tree and features are not re-stamped. The 2026-12-09 failure of `testJourneyGuideAndSettingsDataControls` was a simulator tap timeout and did not recur.
 
-Found, not fixed: the official-pack answer for 2025-117 "Tuscarora" has a USCIS footnote joined to it by the PDF extraction ("For a complete list of tribes, please visit bia.gov."). Fixing it means changing the ingest step, which changes the pack hash and needs the Bangla source binding updated.
+Follow-up fixes, in the commit after the Bangla one:
+- 2025-117 "Tuscarora" had a USCIS footnote joined to it. Ingest now stores the footnote as the question's `note`, validation rejects footnotes joined to answers, and the iPhone app shows question notes (it ignored them before). The 2025 pack is now `2025.20ecb399`; 2008 is unchanged. The Bangla source binding was updated after confirming that this was the only changed question; `bn-civics.json` is version 2027-01-01.2. Regenerate the review packet (`pnpm content:review-packet`) before sending it, because an older one names the previous 2025 hash.
+- National offices (President, Vice President, Speaker, Chief Justice, number of justices, President's party) no longer say the answer depends on where you live. Web and iPhone, English and draft Bangla.
+
+These fixes were checked with the same suites run individually, so `.harness/evidence/latest.json` covers the Bangla commit, not them.
 
 ## Previous slice (2026-12-02)
 

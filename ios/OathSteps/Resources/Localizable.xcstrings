@@ -469,6 +469,18 @@
         }
       }
     },
+    "Answer depends on where you live": {
+      "comment": "Bangla preview. Translation is not yet reviewed by a bilingual expert.",
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "উত্তর আপনার বাসস্থানের ওপর নির্ভর করে"
+          }
+        }
+      }
+    },
     "App and all questions": {
       "comment": "Bangla preview. Translation is not yet reviewed by a bilingual expert.",
       "extractionState": "manual",
@@ -1909,6 +1921,18 @@
         }
       }
     },
+    "No choices: this answer can change.": {
+      "comment": "Bangla preview. Translation is not yet reviewed by a bilingual expert.",
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "কোনো বিকল্প নেই: এই উত্তর বদলাতে পারে।"
+          }
+        }
+      }
+    },
     "No filing date": {
       "comment": "Bangla preview. Translation is not yet reviewed by a bilingual expert.",
       "extractionState": "manual",
@@ -3021,6 +3045,30 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "এই তারিখ এখনো আসেনি। প্রাপ্তিস্বীকারপত্রের তারিখ দেখুন।"
+          }
+        }
+      }
+    },
+    "The answer is the same in every state, but it can change. Check it on the official site.": {
+      "comment": "Bangla preview. Translation is not yet reviewed by a bilingual expert.",
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "সব অঙ্গরাজ্যে উত্তর একই, তবে এটি বদলাতে পারে। সরকারি ওয়েবসাইটে দেখে নিন।"
+          }
+        }
+      }
+    },
+    "This answer can change": {
+      "comment": "Bangla preview. Translation is not yet reviewed by a bilingual expert.",
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "এই উত্তর বদলাতে পারে"
           }
         }
       }

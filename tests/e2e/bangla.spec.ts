@@ -56,7 +56,7 @@ test("Bangla onboarding, bilingual recall, persistence, and safe switching", asy
   await page.getByTestId("grade-got").click();
   await expect.poll(async () => (await records(page)).attempts.length).toBe(2);
   const saved = await records(page);
-  expect(saved.attempts.find((a) => a.questionId === "2025-001")).toMatchObject({ method: "self-hinted", prompted: true, translationShown: true, translationVersion: "2027-01-01.1" });
+  expect(saved.attempts.find((a) => a.questionId === "2025-001")).toMatchObject({ method: "self-hinted", prompted: true, translationShown: true, translationVersion: "2027-01-01.2" });
   expect(saved.attempts.find((a) => a.questionId === "2025-002")).toMatchObject({ method: "self-unprompted", prompted: false, translationShown: false });
 
   await page.goto("/settings");
@@ -85,7 +85,7 @@ test("old profiles keep their data, later questions are translated, and changing
   await page.getByTestId("show-bangla").click();
   await expect(page.getByTestId("bangla-question")).toContainText("বর্তমান প্রেসিডেন্টের নাম");
   await page.getByTestId("reveal").click();
-  await expect(page.getByTestId("answer-card")).toBeVisible();
+  await expect(page.getByTestId("answer-card")).toContainText("এই উত্তর বদলাতে পারে");
   await expect(page.getByTestId("bangla-answers")).toHaveCount(0);
   // The longest answer list must fit a phone.
   await page.goto("/practice/session?kind=single&id=2025-048");

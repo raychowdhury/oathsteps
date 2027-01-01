@@ -167,6 +167,7 @@ struct SessionView: View {
     @ViewBuilder
     private func cardView(_ q: Question) -> some View {
         let varies = q.dynamic != nil
+        let national = q.dynamic?.scope == .federal
         let mc: MultipleChoice? = isChoice ? buildMultipleChoice(ChoiceQuestion(id: q.id, subsection: q.subsection, answers: q.answers, dynamic: varies), pool: model.content.questions(practiceBank(model.snapshot.route), special: false).map { ChoiceQuestion(id: $0.id, subsection: $0.subsection, answers: $0.answers, dynamic: $0.dynamic != nil) }, rng: SeededRng(seed: hashId(q.id))) : nil
         let saved = model.data.bookmarks[q.id] != nil
         Page {
@@ -182,6 +183,7 @@ struct SessionView: View {
             }
             VStack(alignment: .leading, spacing: 14) {
                 Text(q.prompt).font(.title2.weight(.semibold)).foregroundStyle(OS.ink).accessibilityIdentifier("q-text").accessibilityAddTraits(.isHeader).environment(\.locale, Locale(identifier: "en"))
+                if let note = q.note { Text(note).font(.meta).foregroundStyle(OS.muted).accessibilityIdentifier("q-note") }
                 banglaMeaning(q)
                 HStack(spacing: 12) {
                     ListenButton(text: q.prompt)
@@ -231,7 +233,7 @@ struct SessionView: View {
                     }
                 }
                 if isChoice && varies && !revealed {
-                    Text(model.tr("No choices: the answer depends on where you live.")).card(.amber, padding: 12)
+                    Text(model.tr(national ? "No choices: this answer can change." : "No choices: the answer depends on where you live.")).card(.amber, padding: 12)
                 }
             }
             .card()
@@ -279,7 +281,8 @@ struct SessionView: View {
         let conf = model.data.dynamicAnswers[q.id]
         let head = q.requiredCount > 1 ? "Accepted answers · give \(q.requiredCount)" : q.answers.count > 1 ? model.tr("Accepted answers · any one is enough") : model.tr("Accepted answer")
         let state = model.data.profile.state
-        let variesText = state == "DC" ? "In D.C., answer as the official list says for the District." : stateName(state).map { "Check the current answer for your state (\($0)) on an official site." } ?? "Add your state in Settings, then check its official website."
+        let national = q.dynamic?.scope == .federal
+        let variesText = national ? model.tr("The answer is the same in every state, but it can change. Check it on the official site.") : state == "DC" ? "In D.C., answer as the official list says for the District." : stateName(state).map { "Check the current answer for your state (\($0)) on an official site." } ?? "Add your state in Settings, then check its official website."
         return VStack(alignment: .leading, spacing: 12) {
             if !varies {
                 Text(head).font(.meta).foregroundStyle(OS.muted)
@@ -293,7 +296,7 @@ struct SessionView: View {
                 }
             } else if let rule = q.dynamic {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("Answer depends on where you live", systemImage: "flag").font(.body.weight(.semibold)).foregroundStyle(OS.amber)
+                    Label(model.tr(national ? "This answer can change" : "Answer depends on where you live"), systemImage: "flag").font(.body.weight(.semibold)).foregroundStyle(OS.amber)
                     Text(conf.map { "You confirmed: \($0.answer) (\($0.region), checked \($0.confirmedOn))." } ?? variesText).foregroundStyle(OS.ink).accessibilityIdentifier("dynamic-status")
                     if let note = q.answers.first?.note { Text(note).font(.meta).foregroundStyle(OS.muted) }
                     ExternalLink(title: rule.lookupLabel, url: rule.lookupUrl)

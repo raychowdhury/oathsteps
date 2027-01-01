@@ -138,6 +138,11 @@ function parse(bank: Bank): Question[] {
       current.answers.push(splitNote(a[1]));
       continue;
     }
+    // Unbracketed footnote printed under the tribe list (2025-117): about the question, not part of the last answer.
+    if (/^For a complete list of tribes\b/.test(line)) {
+      current.note = line;
+      continue;
+    }
     // Continuation of the previous answer (long bracketed notes wrap) or of the prompt.
     if (current.answers.length) {
       const last = current.answers[current.answers.length - 1];

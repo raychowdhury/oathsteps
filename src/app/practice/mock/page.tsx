@@ -233,7 +233,7 @@ function MockInner() {
                   </li>
                 ))}
               </ul>
-              {q.dynamic && <div className="o-help">Depends on where you live.</div>}
+              {q.dynamic && <div className="o-help">{q.dynamic.scope === "federal" ? "This answer can change." : "Depends on where you live."}</div>}
               {attempt && (
                 <div>
                   <span className="o-meta">You wrote:</span> {attempt}

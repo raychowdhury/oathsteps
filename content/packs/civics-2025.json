@@ -2606,11 +2606,12 @@
           "text": "Teton"
         },
         {
-          "text": "Tuscarora For a complete list of tribes, please visit bia.gov."
+          "text": "Tuscarora"
         }
       ],
       "requiredCount": 1,
-      "special": false
+      "special": false,
+      "note": "For a complete list of tribes, please visit bia.gov."
     },
     {
       "id": "2025-118",
@@ -2848,7 +2849,7 @@
       "special": false
     }
   ],
-  "version": "2025.fb408cc1",
-  "contentHash": "fb408cc1cc6002f633ce9dc64b33d8abea073755a6425892610ea3908479177e",
-  "generatedAt": "2026-10-05T06:44:56.222Z"
+  "version": "2025.20ecb399",
+  "contentHash": "20ecb399bb4bfe71785ef43f1ca909f6ba69deb960bccdf82e82aa3ba34598d2",
+  "generatedAt": "2027-01-01T22:49:12.303Z"
 }

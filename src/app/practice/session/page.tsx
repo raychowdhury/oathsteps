@@ -239,7 +239,8 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
   const saved = bookmarks.has(q.id);
   const answerHead = q.requiredCount > 1 ? tr("Accepted answers · give {count}", { count: q.requiredCount }) : q.answers.length > 1 ? tr("Accepted answers · any one is enough") : tr("Accepted answer");
   const stateName = s.profile.state;
-  const variesText = stateName === "DC" ? "In D.C., answer as the official list says for the District." : stateName ? `Check the current answer for your state (${stateName}) on an official site.` : "Add your state in Settings, then check its official website.";
+  const national = q.dynamic?.scope === "federal";
+  const variesText = national ? tr("The answer is the same in every state, but it can change. Check it on the official site.") : stateName === "DC" ? "In D.C., answer as the official list says for the District." : stateName ? `Check the current answer for your state (${stateName}) on an official site.` : "Add your state in Settings, then check its official website.";
   const src = guide.sources[s.route.src];
   const srcLabel = q.bank === "2008" ? tr("From the 2008 list") : tr("From the 2025 list");
 
@@ -356,7 +357,7 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
           )}
           {isChoice && varies && !revealed && (
             <div className="o-card o-card-amber" style={{ padding: ".625em .875em" }}>
-              {tr("No choices: the answer depends on where you live.")}</div>
+              {national ? tr("No choices: this answer can change.") : tr("No choices: the answer depends on where you live.")}</div>
           )}
         </section>
         {revealed && (
@@ -378,7 +379,7 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
               <div className="o-card o-card-amber" style={{ padding: ".75em" }}>
                 <div className="o-row o-strong" style={{ color: "var(--am)" }}>
                   <Icon name="flag" />
-                  Answer depends on where you live
+                  {national ? tr("This answer can change") : tr("Answer depends on where you live")}
                 </div>
                 <div>{conf ? `You confirmed: ${conf.answer} (${conf.region}, checked ${conf.confirmedOn}).` : variesText}</div>
                 {q.answers[0]?.note && <div className="o-meta">{q.answers[0].note}</div>}

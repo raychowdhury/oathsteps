@@ -113,6 +113,33 @@ extension FlowTests {
         XCTAssertTrue(wait("q-position").label.hasPrefix("Question 2 of"))
     }
 
+    /// State questions point to the learner's state; national offices say the answer can change.
+    func testChangingAnswersSayWhatTheyDependOn() {
+        launch()
+        onboard()
+        tab("Practice")
+        let topic = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "System of Government")).firstMatch
+        for _ in 0..<4 where !topic.isHittable { app.swipeUp() }
+        topic.tap()
+        var sawState = false
+        for _ in 0..<25 {
+            tap("reveal")
+            wait("answer-card")
+            if text("Answer depends on where you live").exists {
+                XCTAssertFalse(text("This answer can change").exists)
+                sawState = true
+            } else if text("This answer can change").exists {
+                XCTAssertTrue(wait("q-text").label.contains("Speaker of the House"))
+                XCTAssertTrue(wait("dynamic-status").label.hasPrefix("The answer is the same in every state"))
+                snap("national-office-card")
+                XCTAssertTrue(sawState)
+                return
+            }
+            tap("grade-got")
+        }
+        XCTFail("no national office question appeared")
+    }
+
     func testSampleWalkthroughStopsAtFourCorrect() {
         launch()
         onboard()

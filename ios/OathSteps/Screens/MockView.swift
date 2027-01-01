@@ -176,7 +176,7 @@ struct MockView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(head).font(.meta).foregroundStyle(OS.muted)
                         FlowChips(items: q.answers.map(\.text))
-                        if q.dynamic != nil { Text("Depends on where you live.").foregroundStyle(OS.muted) }
+                        if let rule = q.dynamic { Text(rule.scope == .federal ? "This answer can change." : "Depends on where you live.").foregroundStyle(OS.muted) }
                         if !attempt.isEmpty { (Text("You wrote: ").font(.meta).foregroundColor(OS.muted) + Text(attempt)).foregroundStyle(OS.ink) }
                     }
                     .card()
