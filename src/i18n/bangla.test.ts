@@ -4,7 +4,7 @@ import ui from "../../content/locales/bn-ui.json";
 import translations from "../../content/locales/bn-civics.json";
 import sources from "../../content/locales/bn-sources.json";
 import { banglaQuestion, studyLanguage, translate } from "./translate";
-import { studyDate } from "./format";
+import { savedText, studyDate } from "./format";
 import { allPacks, getQuestion } from "@/lib/content";
 import { applyAttempt, newReviewState } from "@/domain/scheduler";
 import { computeReadiness } from "@/domain/readiness";
@@ -29,6 +29,13 @@ describe("Bangla preview", () => {
     expect(studyDate("2025-10-20", "en")).toBe("Oct 20, 2025");
     expect(studyDate("2025-10-20", "bn")).toContain("২০");
     expect(studyDate("2025-10-20", "bn")).toContain("অক্টোবর");
+  });
+
+  it("words stored English text and domain messages in Bangla", () => {
+    expect(savedText("Matched the sentence", "bn")).toBe("বাক্যের সঙ্গে মিলেছে");
+    expect(savedText("2 words different", "bn")).toBe("২টি শব্দ আলাদা");
+    expect(savedText("Something a server said", "bn")).toBe("Something a server said");
+    expect(savedText("2 words different", "en")).toBe("2 words different");
   });
 
   it("covers every question in both banks, bound to the exact English sources and every answer variant", () => {

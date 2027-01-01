@@ -6,7 +6,6 @@ import { useState } from "react";
 import { todayDateOnly } from "@/domain/dates";
 import { emptyJourney, statusLabel } from "@/domain/journey";
 import type { StudyProfile } from "@/domain/types";
-import { fmtDate } from "@/domain/validation";
 import { useSession } from "@/lib/auth-client";
 import { allPacks } from "@/lib/content";
 import { loadDemoLearner } from "@/lib/demo";
@@ -26,7 +25,7 @@ import { Screen } from "@/components/Screen";
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ v: h, l: `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? "AM" : "PM"}` }));
 
 export default function SettingsPage() {
-  const { tr } = useI18n();
+  const { tr, showDate } = useI18n();
   const router = useRouter();
   const { toast } = useToast();
   const { data: session } = useSession();
@@ -55,7 +54,7 @@ export default function SettingsPage() {
     setBusy(false);
     if (r.ok) {
       await setMeta("offlineDownload", { at: new Date().toISOString(), cached: r.cached, cacheVersion: OFFLINE_CACHE_VERSION });
-      toast(`Saved ${r.cached} files for offline use. Listening uses the voices on this device.`);
+      toast(tr("Saved {count} files for offline use. Listening uses the voices on this device.", { count: r.cached }));
     } else toast(r.error);
   };
   const removeDownload = async () => {
@@ -72,7 +71,7 @@ export default function SettingsPage() {
     a.click();
     URL.revokeObjectURL(a.href);
     setSheet(null);
-    toast(`Exported ${payload.attempts.length} practice records, your journey and settings.`);
+    toast(tr("Exported {count} practice records, your journey and settings.", { count: payload.attempts.length }));
   };
   const doReset = async () => {
     await resetPractice();
@@ -207,7 +206,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   {rem.quietFrom === rem.quietTo && <ErrorLine>{tr("Start and end can’t be the same time.")}</ErrorLine>}
-                  <div className="o-meta">{remCount} study reminders on</div>
+                  <div className="o-meta">{tr("Study reminders on: {count}", { count: remCount })}</div>
                 </div>
               )}
               <label className="o-switch" style={{ paddingTop: ".5em", borderTop: "1px solid var(--line)" }}>
@@ -219,7 +218,7 @@ export default function SettingsPage() {
                   <span className="o-meta">{tr("7 days and 1 day before")}</span>
                 </span>
               </label>
-              <p className="o-meta">Reminders show inside the app and in your calendar export. No push notifications are sent.</p>
+              <p className="o-meta">{tr("Reminders show inside the app and in your calendar export. No push notifications are sent.")}</p>
             </section>
           </div>
           <div className="o-stack">
@@ -231,7 +230,7 @@ export default function SettingsPage() {
                   <div className="o-strong" data-testid="settings-path">
                     {tr(s.route.short)}
                   </div>
-                  <div className="o-meta">{p.filingDate ? `Filed ${fmtDate(p.filingDate)}` : tr("No filing date")}</div>
+                  <div className="o-meta">{p.filingDate ? tr("Filed {date}", { date: showDate(p.filingDate) }) : tr("No filing date")}</div>
                 </div>
                 <button className="o-btn o-btn-g" type="button" onClick={() => setSheet("filing")}>
                   {tr("Change")}</button>
@@ -239,7 +238,7 @@ export default function SettingsPage() {
               <div className="o-li">
                 <div className="o-grow">
                   <div className="o-meta">{tr("Interview date (optional)")}</div>
-                  <div className="o-strong">{iv.date ? `${fmtDate(iv.date)} · ${statusLabel("interview", iv.status)}` : tr("Not added")}</div>
+                  <div className="o-strong">{iv.date ? `${showDate(iv.date)} · ${tr(statusLabel("interview", iv.status))}` : tr("Not added")}</div>
                 </div>
                 <button className="o-btn o-btn-g" type="button" onClick={() => setSheet("interview")}>
                   {tr("Change")}</button>
@@ -275,7 +274,7 @@ export default function SettingsPage() {
             </section>
             <section className="o-card">
               <h2 className="o-h2">{tr("Account and sync")}</h2>
-              <p className="o-help">{session ? `Signed in as ${session.user.email}. ${extra.outbox.pending} change${extra.outbox.pending === 1 ? "" : "s"} waiting to sync${extra.outbox.failed ? `, ${extra.outbox.failed} failed` : ""}.` : tr("Optional. Keeps your progress across devices. Guest study is complete without one.")}</p>
+              <p className="o-help">{session ? `${tr("Signed in as {email}.", { email: session.user.email })} ${tr("Changes waiting to sync: {pending}. Failed: {failed}.", { pending: extra.outbox.pending, failed: extra.outbox.failed })}` : tr("Optional. Keeps your progress across devices. Guest study is complete without one.")}</p>
               <Link href="/account" className="o-btn o-btn-n" style={{ justifyContent: "flex-start" }}>
                 <Icon name="person" />
                 {session ? tr("Manage account and sync") : tr("Create account or sign in")}
@@ -293,11 +292,11 @@ export default function SettingsPage() {
               <button className="o-btn o-btn-d" type="button" onClick={() => setSheet("delete")} style={{ justifyContent: "flex-start" }} data-testid="delete-all">
                 <Icon name="trash" />
                 {tr("Delete all data")}</button>
-              {extra.reports.length > 0 && <p className="o-meta">{extra.reports.length} saved answer report{extra.reports.length === 1 ? "" : "s"} are included in the export.</p>}
+              {extra.reports.length > 0 && <p className="o-meta">{tr("Saved answer reports included in the export: {count}.", { count: extra.reports.length })}</p>}
             </section>
             <section className="o-proto">
               <div className="o-meta">{tr("Demo data")}</div>
-              <p className="o-help">Load a fictional returning learner to explore the app. Replaces practice progress; labeled Demo until cleared.</p>
+              <p className="o-help">{tr("Load a fictional returning learner to explore the app. Replaces practice progress; labeled Demo until cleared.")}</p>
               <div className="o-actions-2">
                 <button className="o-btn o-btn-n" type="button" onClick={clearDemo} disabled={busy || !extra.demo}>
                   {tr("Clear demo")}</button>
@@ -310,10 +309,10 @@ export default function SettingsPage() {
               <h2 className="o-h2">{tr("Content and review")}</h2>
               {allPacks().map((pk) => (
                 <p key={pk.packId} className="o-meta">
-                  {pk.title}: pack {pk.version}, retrieved {pk.source.retrievedAt.slice(0, 10)}. {pk.review.humanReviewed ? `Reviewed${pk.review.reviewedAt ? ` ${fmtDate(pk.review.reviewedAt)}` : ""}${pk.review.reviewerCredential ? ` by ${pk.review.reviewerCredential}` : ""}.` : "Machine-checked, not yet expert-reviewed."}
+                  {tr("{title}: pack {version}, retrieved {date}.", { title: tr(pk.title), version: pk.version, date: showDate(pk.source.retrievedAt.slice(0, 10)) })} {pk.review.humanReviewed ? tr("Reviewed {date} by {reviewer}.", { date: showDate(pk.review.reviewedAt), reviewer: pk.review.reviewerCredential ?? "" }) : tr("Machine-checked, not yet expert-reviewed.")}
                 </p>
               ))}
-              <p className="o-meta">Guide {guide.version}: {guide.review.humanReviewed ? `reviewed${guide.review.humanReviewedAt ? ` ${fmtDate(guide.review.humanReviewedAt)}` : ""}${guide.review.reviewerCredential ? ` by ${guide.review.reviewerCredential}` : ""}` : "draft, not expert-reviewed"}.</p>
+              <p className="o-meta">{tr("Guide {version}.", { version: guide.version })} {guide.review.humanReviewed ? tr("Reviewed {date} by {reviewer}.", { date: showDate(guide.review.humanReviewedAt), reviewer: guide.review.reviewerCredential ?? "" }) : tr("Draft, not expert-reviewed.")}</p>
               <p className="o-meta">{tr("OathSteps is a private study tool. Not affiliated with USCIS. Not legal advice.")}</p>
               <p className="o-meta">
                 <Link href="/privacy">{tr("Privacy notice")}</Link> · <Link href="/terms">{tr("Terms of use")}</Link>
@@ -327,31 +326,31 @@ export default function SettingsPage() {
       {sheet === "interview" && <MilestoneSheet slotKey="interview" journey={s.journey} filing={p.filingDate} today={s.today} initialStatus={iv.status === "none" ? "scheduled" : iv.status} onClose={() => setSheet(null)} />}
       {sheet === "export" && (
         <Sheet title={tr("Export my study data")} onClose={() => setSheet(null)}>
-          <p>Settings, practice, journey dates and checklist. No audio.</p>
-          <p className="o-meta">A JSON file is saved to your downloads.</p>
+          <p>{tr("Settings, practice, journey dates and checklist. No audio.")}</p>
+          <p className="o-meta">{tr("A JSON file is saved to your downloads.")}</p>
           <button className="o-btn o-btn-p o-btn-block" type="button" onClick={doExport} data-testid="confirm-export">
-            Export file
+            {tr("Export file")}
           </button>
         </Sheet>
       )}
       {sheet === "reset" && (
         <Sheet title="Reset practice progress?" onClose={() => setSheet(null)}>
-          <p>Clears practice and mocks. Journey and settings stay.</p>
+          <p>{tr("Clears practice and mocks. Journey and settings stay.")}</p>
           <div className="o-actions-2">
             <button className="o-btn o-btn-n" type="button" onClick={() => setSheet(null)}>
               {tr("Cancel")}</button>
             <button className="o-btn o-btn-d" type="button" onClick={doReset} data-testid="confirm-reset">
-              Reset progress
+              {tr("Reset progress")}
             </button>
           </div>
         </Sheet>
       )}
       {sheet === "delete" && (
         <Sheet title="Delete all data?" onClose={() => setSheet(null)}>
-          <p>Deletes everything on this device. Can’t be undone.{session ? " Your account keeps what was synced; delete it from the Account page too." : ""}</p>
+          <p>{tr("Deletes everything on this device. Can’t be undone.")}{session ? ` ${tr("Your account keeps what was synced; delete it from the Account page too.")}` : ""}</p>
           <div>
             <label className="o-label" htmlFor="del-in">
-              Type DELETE to confirm
+              {tr("Type DELETE to confirm")}
             </label>
             <input
               id="del-in"
@@ -365,13 +364,13 @@ export default function SettingsPage() {
               aria-invalid={delErr ? "true" : "false"}
               aria-describedby="del-err"
             />
-            {delErr && <ErrorLine id="del-err">Type DELETE in capital letters to continue.</ErrorLine>}
+            {delErr && <ErrorLine id="del-err">{tr("Type DELETE in capital letters to continue.")}</ErrorLine>}
           </div>
           <div className="o-actions-2">
             <button className="o-btn o-btn-n" type="button" onClick={() => setSheet(null)}>
               {tr("Cancel")}</button>
             <button className="o-btn o-btn-d" type="button" onClick={doDelete} disabled={busy} data-testid="confirm-delete">
-              Delete everything
+              {tr("Delete everything")}
             </button>
           </div>
         </Sheet>

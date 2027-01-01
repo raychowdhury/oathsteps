@@ -1,6 +1,6 @@
 import { isValidDateOnly } from "./dates";
 import type { DateOnly } from "./types";
-import { fmtDate } from "./validation";
+import { ENGLISH, type Words } from "./words";
 
 /** Seven milestone slots, as in the design. "filed" is derived from the profile's filing date. */
 export type MilestoneKey = "filed" | "receipt" | "bio" | "interview" | "outcome" | "decision" | "oath";
@@ -51,15 +51,15 @@ export function needsDate(key: MilestoneKey, status: string): boolean {
 }
 
 /** Empty string means valid. Mirrors the prototype's rules and wording. */
-export function validateMilestone(input: { key: MilestoneKey; status: string; date: string }, filing: DateOnly | null, today: DateOnly): string {
+export function validateMilestone(input: { key: MilestoneKey; status: string; date: string }, filing: DateOnly | null, today: DateOnly, words: Words = ENGLISH): string {
   const { key, status, date } = input;
   if (status === "none") return "";
   if (!needsDate(key, status) && !date) return "";
-  if (!date) return "Enter the date from your notice.";
-  if (!isValidDateOnly(date)) return "Enter a full date: month, day and year.";
-  if (key === "filed" && date > today) return "Your filing date can’t be in the future.";
-  if (DONE_STATES.has(status) && date > today) return `That date is after today (${fmtDate(today)}). If it hasn’t happened yet, choose “Scheduled”.`;
-  if (key !== "filed" && filing && date < filing) return `This date is before your filing date (${fmtDate(filing)}). Check your notice.`;
+  if (!date) return words.tr("Enter the date from your notice.");
+  if (!isValidDateOnly(date)) return words.tr("Enter a full date: month, day and year.");
+  if (key === "filed" && date > today) return words.tr("Your filing date can’t be in the future.");
+  if (DONE_STATES.has(status) && date > today) return words.tr("That date is after today ({date}). If it hasn’t happened yet, choose “Scheduled”.", { date: words.date(today) });
+  if (key !== "filed" && filing && date < filing) return words.tr("This date is before your filing date ({date}). Check your notice.", { date: words.date(filing) });
   return "";
 }
 
@@ -68,16 +68,16 @@ export interface UpNext {
 }
 
 /** "Coming up" lines for the Journey screen. */
-export function upNext(journey: Journey, filing: DateOnly | null, today: DateOnly): UpNext[] {
+export function upNext(journey: Journey, filing: DateOnly | null, today: DateOnly, words: Words = ENGLISH): UpNext[] {
   const out: UpNext[] = [];
   const iv = journey.interview;
   const hasInt = (iv.status === "scheduled" || iv.status === "rescheduled") && !!iv.date;
-  if (!filing) out.push({ t: "Add your filing date." });
-  if (hasInt && iv.date >= today) out.push({ t: `Interview on ${fmtDate(iv.date)}. Read your notice and prepare what it asks for.` });
-  if (!hasInt && iv.status === "none") out.push({ t: "Add your interview date when it arrives." });
-  if (journey.decision.status === "approved" && journey.oath.status !== "completed") out.push({ t: "Approved. Follow your oath notice." });
-  if (journey.outcome.status === "retest") out.push({ t: "Retest: keep practicing." });
-  if (!out.length) out.push({ t: "Nothing right now." });
+  if (!filing) out.push({ t: words.tr("Add your filing date.") });
+  if (hasInt && iv.date >= today) out.push({ t: words.tr("Interview on {date}. Read your notice and prepare what it asks for.", { date: words.date(iv.date) }) });
+  if (!hasInt && iv.status === "none") out.push({ t: words.tr("Add your interview date when it arrives.") });
+  if (journey.decision.status === "approved" && journey.oath.status !== "completed") out.push({ t: words.tr("Approved. Follow your oath notice.") });
+  if (journey.outcome.status === "retest") out.push({ t: words.tr("Retest: keep practicing.") });
+  if (!out.length) out.push({ t: words.tr("Nothing right now.") });
   return out;
 }
 
@@ -96,14 +96,14 @@ export interface Reminder {
 }
 
 /** Appointment reminders fire 7 days and 1 day before a scheduled date, plus on the day. */
-export function appointmentReminders(journey: Journey, today: DateOnly): Reminder[] {
+export function appointmentReminders(journey: Journey, today: DateOnly, words: Words = ENGLISH): Reminder[] {
   const out: Reminder[] = [];
   for (const key of ["bio", "interview", "oath"] as const) {
     const s = journey[key];
     if (!PENDING_STATES.has(s.status) || !s.date) continue;
-    const title = MILESTONES.find((m) => m.key === key)!.title;
+    const title = words.tr(MILESTONES.find((m) => m.key === key)!.title);
     const diff = Math.round((Date.parse(`${s.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
-    if (diff === 7 || diff === 1 || diff === 0) out.push({ id: `appt:${key}:${s.date}`, category: "appointments", title: diff === 0 ? `${title} today` : diff === 1 ? `${title} tomorrow` : `${title} in 7 days`, date: s.date });
+    if (diff === 7 || diff === 1 || diff === 0) out.push({ id: `appt:${key}:${s.date}`, category: "appointments", title: words.tr(diff === 0 ? "{title} today" : diff === 1 ? "{title} tomorrow" : "{title} in 7 days", { title }), date: s.date });
   }
   return out;
 }

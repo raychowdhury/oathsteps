@@ -20,12 +20,12 @@ const LANGS = [
   { v: "es", l: "Español", note: "Spanish · not yet available" },
   { v: "zh", l: "中文", note: "Chinese · not yet available" },
   { v: "vi", l: "Tiếng Việt", note: "Vietnamese · not yet available" },
-  { v: "tl", l: "Tagalog", note: "not yet available" },
+  { v: "tl", l: "Tagalog", note: "Tagalog · not yet available" },
   { v: "bn", l: "বাংলা", note: "Bangla · preview" },
 ];
 
 export default function SetupPage() {
-  const { tr, language } = useI18n();
+  const { language, tr } = useI18n();
   const router = useRouter();
   const { toast } = useToast();
   const { data } = useData(async () => ({ profile: await getProfile(), journey: await getJourney() }), [], { live: false });
@@ -104,7 +104,7 @@ export default function SetupPage() {
                     <label key={o.v} className={`o-opt ${o.v === language ? "o-opt-on" : ""} ${available ? "" : "o-opt-off"}`}>
                       <input type="radio" name="setup-lang" value={o.v} checked={o.v === language} disabled={!available} onChange={() => void saveProfile({ studyLanguage: o.v === "bn" ? "bn" : "en" })} />
                       <span className="o-grow">
-                        <span className="o-strong">{o.l}</span> <span className="o-meta">{o.note}</span>
+                        <span className="o-strong" lang={o.v}>{o.l}</span> <span className="o-meta">{o.note ? tr(o.note) : ""}</span>
                       </span>
                     </label>
                   );

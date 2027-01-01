@@ -3,7 +3,6 @@ import { BanglaPreviewNotice, useI18n } from "@/i18n/LanguageProvider";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { fmtLocalDay } from "@/domain/validation";
 import { FilingSheet } from "@/components/FilingSheet";
 import { MilestoneSheet } from "@/components/MilestoneSheet";
 import { Icon } from "@/components/icons";
@@ -14,7 +13,7 @@ import { countdown, greeting, journeyNext, lastEnglish, loadSnapshot, planTasks,
 import { useData } from "@/lib/store/useData";
 
 export default function TodayPage() {
-  const { tr, language } = useI18n();
+  const { language, tr, num, showDay, showSaved } = useI18n();
   const router = useRouter();
   const { data: s, loading, error } = useData(loadSnapshot);
   const [sheet, setSheet] = useState<"filing" | "interview" | null>(null);
@@ -24,8 +23,8 @@ export default function TodayPage() {
       <div className="o-page">
         <BanglaPreviewNotice />
         <div className="o-card o-card-amber">
-          <div className="o-strong">Local storage is unavailable</div>
-          <div>OathSteps keeps your progress on this device, but the browser blocked storage. Try a normal (non-private) window. Details: {error}</div>
+          <div className="o-strong">{tr("Local storage is unavailable")}</div>
+          <div>{tr("OathSteps keeps your progress on this device, but the browser blocked storage. Try a normal (non-private) window.")} {tr("Details: {error}", { error: error ?? "" })}</div>
         </div>
       </div>
     );
@@ -47,7 +46,7 @@ export default function TodayPage() {
 
   const improve: { title: string; sub: string; icon: "flag" | "pencil" | "save"; amber?: boolean; href: string }[] = [];
   if (unc.length) improve.push({ title: language === "bn" ? tr("Review {count} answers to try again", { count: unc.length }) : `Review ${unc.length} answer${unc.length === 1 ? "" : "s"} to try again`, sub: tr("Not sure or missed"), icon: "flag", amber: true, href: "/practice/session?kind=weak" });
-  if (lastWr && lastWr.outcome !== "correct") improve.push({ title: tr("Writing: try one more sentence"), sub: `Last try ${fmtLocalDay(lastWr.at)}: ${lastWr.text}`, icon: "pencil", href: "/interview/writing" });
+  if (lastWr && lastWr.outcome !== "correct") improve.push({ title: tr("Writing: try one more sentence"), sub: tr("Last try {date}: {result}", { date: showDay(lastWr.at), result: showSaved(lastWr.text) }), icon: "pencil", href: "/interview/writing" });
   if (saved.length) improve.push({ title: language === "bn" ? tr("{count} saved questions", { count: saved.length }) : `${saved.length} saved question${saved.length === 1 ? "" : "s"}`, sub: tr("Saved by you"), icon: "save", href: "/practice/session?kind=saved" });
 
   const startButton = (
@@ -112,7 +111,7 @@ export default function TodayPage() {
                       </span>
                     ) : (
                       <span className="o-node" style={{ fontWeight: 700, color: "var(--ink)" }}>
-                        {i + 1}
+                        {num(i + 1)}
                       </span>
                     )}
                     <div className="o-grow">
@@ -187,12 +186,12 @@ export default function TodayPage() {
             {s.sessions > 0 && (
               <div className="o-card o-card-plain">
                 <div className="o-sec-h">
-                  <div className="o-strong">Want guided mock interviews?</div>
-                  <span className="o-meta">Optional</span>
+                  <div className="o-strong">{tr("Want guided mock interviews?")}</div>
+                  <span className="o-meta">{tr("Optional")}</span>
                 </div>
-                <div className="o-help">Proposed 90-day pass. Core practice stays free.</div>
+                <div className="o-help">{tr("Proposed 90-day pass. Core practice stays free.")}</div>
                 <Link href="/interview/coach" className="o-btn o-btn-g" style={{ alignSelf: "flex-start" }}>
-                  See what’s included
+                  {tr("See what’s included")}
                 </Link>
               </div>
             )}

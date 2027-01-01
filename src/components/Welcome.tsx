@@ -11,7 +11,7 @@ import { Icon } from "./icons";
 import { useToast } from "./Overlay";
 
 export function Welcome() {
-  const { tr, language } = useI18n();
+  const { language, tr } = useI18n();
   const router = useRouter();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);

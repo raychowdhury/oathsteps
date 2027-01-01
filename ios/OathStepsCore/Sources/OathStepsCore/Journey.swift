@@ -100,28 +100,28 @@ public func needsDate(_ key: MilestoneKey, _ status: String) -> Bool {
 }
 
 /// Empty string means valid. Mirrors the web rules and wording.
-public func validateMilestone(key: MilestoneKey, status: String, date: String, filing: DateOnly?, today: DateOnly) -> String {
+public func validateMilestone(key: MilestoneKey, status: String, date: String, filing: DateOnly?, today: DateOnly, words: Words = .english) -> String {
     if status == "none" { return "" }
     if !needsDate(key, status) && date.isEmpty { return "" }
-    if date.isEmpty { return "Enter the date from your notice." }
-    if !isValidDateOnly(date) { return "Enter a full date: month, day and year." }
-    if key == .filed && date > today { return "Your filing date can’t be in the future." }
-    if DONE_STATES.contains(status) && date > today { return "That date is after today (\(fmtDate(today))). If it hasn’t happened yet, choose “Scheduled”." }
-    if key != .filed, let filing, date < filing { return "This date is before your filing date (\(fmtDate(filing))). Check your notice." }
+    if date.isEmpty { return words.tr("Enter the date from your notice.") }
+    if !isValidDateOnly(date) { return words.tr("Enter a full date: month, day and year.") }
+    if key == .filed && date > today { return words.tr("Your filing date can’t be in the future.") }
+    if DONE_STATES.contains(status) && date > today { return words.tr("That date is after today ({date}). If it hasn’t happened yet, choose “Scheduled”.", ["date": words.date(today)]) }
+    if key != .filed, let filing, date < filing { return words.tr("This date is before your filing date ({date}). Check your notice.", ["date": words.date(filing)]) }
     return ""
 }
 
 /// "Coming up" lines for the Journey screen.
-public func upNext(_ journey: Journey, filing: DateOnly?, today: DateOnly) -> [String] {
+public func upNext(_ journey: Journey, filing: DateOnly?, today: DateOnly, words: Words = .english) -> [String] {
     var out: [String] = []
     let iv = journey.interview
     let hasInt = (iv.status == "scheduled" || iv.status == "rescheduled") && !iv.date.isEmpty
-    if filing == nil { out.append("Add your filing date.") }
-    if hasInt && iv.date >= today { out.append("Interview on \(fmtDate(iv.date)). Read your notice and prepare what it asks for.") }
-    if !hasInt && iv.status == "none" { out.append("Add your interview date when it arrives.") }
-    if journey.decision.status == "approved" && journey.oath.status != "completed" { out.append("Approved. Follow your oath notice.") }
-    if journey.outcome.status == "retest" { out.append("Retest: keep practicing.") }
-    if out.isEmpty { out.append("Nothing right now.") }
+    if filing == nil { out.append(words.tr("Add your filing date.")) }
+    if hasInt && iv.date >= today { out.append(words.tr("Interview on {date}. Read your notice and prepare what it asks for.", ["date": words.date(iv.date)])) }
+    if !hasInt && iv.status == "none" { out.append(words.tr("Add your interview date when it arrives.")) }
+    if journey.decision.status == "approved" && journey.oath.status != "completed" { out.append(words.tr("Approved. Follow your oath notice.")) }
+    if journey.outcome.status == "retest" { out.append(words.tr("Retest: keep practicing.")) }
+    if out.isEmpty { out.append(words.tr("Nothing right now.")) }
     return out
 }
 
@@ -139,15 +139,15 @@ public struct AppointmentReminder: Sendable, Equatable {
 }
 
 /// Appointment reminders fire 7 days and 1 day before a scheduled date, plus on the day.
-public func appointmentReminders(_ journey: Journey, today: DateOnly) -> [AppointmentReminder] {
+public func appointmentReminders(_ journey: Journey, today: DateOnly, words: Words = .english) -> [AppointmentReminder] {
     var out: [AppointmentReminder] = []
     for key in [MilestoneKey.bio, .interview, .oath] {
         let s = journey[key]
         guard PENDING_STATES.contains(s.status), !s.date.isEmpty else { continue }
-        let title = milestone(key).title
+        let title = words.tr(milestone(key).title)
         let diff = daysBetween(today, s.date)
         if diff == 7 || diff == 1 || diff == 0 {
-            out.append(AppointmentReminder(id: "appt:\(key.rawValue):\(s.date)", title: diff == 0 ? "\(title) today" : diff == 1 ? "\(title) tomorrow" : "\(title) in 7 days", date: s.date))
+            out.append(AppointmentReminder(id: "appt:\(key.rawValue):\(s.date)", title: words.tr(diff == 0 ? "{title} today" : diff == 1 ? "{title} tomorrow" : "{title} in 7 days", ["title": title]), date: s.date))
         }
     }
     return out

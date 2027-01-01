@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { setupProfile } from "./helpers";
+import { localDay, setupProfile } from "./helpers";
 
 async function records(page: Page) {
   return page.evaluate(async () => {
@@ -130,4 +130,74 @@ test("English download includes Bangla fonts and study content for a cold offlin
   await page.getByTestId("reveal").click();
   await expect(page.getByTestId("bangla-answers")).toContainText("প্রজাতন্ত্র");
   await context.setOffline(false);
+});
+
+/** Visible text and labels that are still English without being marked as English on purpose. */
+async function untranslated(page: Page) {
+  return page.evaluate(() => {
+    const english = (t: string) => /[A-Za-z]{3}/.test(t.replace(/OathSteps|USCIS|Form N-400|N-400|Chrome|Safari|Edge|English/g, "")) && !/[\u0980-\u09FF]/.test(t);
+    const found = new Set<string>();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement!;
+      const t = (n.textContent ?? "").trim();
+      if (!english(t) || el.closest("script, style, option, [lang=en], [lang=es], [lang=vi], [lang=tl], next-route-announcer") || !el.checkVisibility()) continue;
+      found.add(t);
+    }
+    for (const el of document.querySelectorAll("[aria-label], [placeholder], [title]")) {
+      for (const name of ["aria-label", "placeholder", "title"]) {
+        const t = el.getAttribute(name) ?? "";
+        if (english(t) && !el.closest("[lang=en]")) found.add(`${name}: ${t}`);
+      }
+    }
+    return [...found];
+  });
+}
+
+test("every screen reads in Bangla, fits a phone and stays accessible", async ({ page }, info) => {
+  test.setTimeout(240_000);
+  await setupProfile(page, { interviewDate: localDay(6), state: "CA" });
+  await page.goto("/settings");
+  await page.getByLabel("Help language").selectOption("bn");
+  await expect(page.locator("html")).toHaveAttribute("lang", "bn");
+  const problems: string[] = [];
+  const check = async (name: string) => {
+    await page.evaluate(() => document.fonts.ready);
+    // A card fading in has low contrast for a moment.
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+    const size = page.viewportSize()!;
+    for (const width of size.width < 600 ? [320, size.width] : [size.width]) {
+      await page.setViewportSize({ width, height: size.height });
+      if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) problems.push(`${name}: overflows at ${width}px`);
+    }
+    problems.push(...(await untranslated(page)).map((t) => `${name}: ${t}`));
+    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    problems.push(...axe.violations.map((v) => `${name}: ${v.id} ${v.nodes[0].target.join(" ")}`));
+    await page.screenshot({ path: info.outputPath(`bn-${name}.png`), fullPage: true, animations: "disabled" });
+  };
+
+  // History first, so screens show results and not only their empty states.
+  await page.goto("/practice/mock?kind=walkthrough");
+  await check("mock-start");
+  await page.getByTestId("start-mock").click();
+  for (let i = 0; i < 4; i++) {
+    await page.getByTestId("mock-reveal").click();
+    if (i === 0) await check("mock-question");
+    await page.getByTestId(i === 0 ? "mock-unsure" : "mock-correct").click();
+  }
+  await page.goto("/interview/writing");
+  await check("writing");
+
+  for (const [name, path] of Object.entries({
+    today: "/", practice: "/practice", session: "/practice/session?kind=daily", mocks: "/practice/mock?kind=walkthrough", interview: "/interview", voice: "/interview/voice", reading: "/interview/reading",
+    instructions: "/interview/instructions", n400: "/interview/n400", coach: "/interview/coach", journey: "/journey", guide: "/journey/guide", readiness: "/readiness", settings: "/settings", setup: "/setup", account: "/account", reset: "/account/reset", offline: "/offline",
+  })) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    await check(name);
+  }
+  // The legal text itself stays in English and says so.
+  await page.goto("/privacy");
+  await expect(page.getByTestId("legal-english-only")).toContainText("এই পাতাটি ইংরেজিতে");
+  expect(problems, problems.join("\n")).toEqual([]);
 });

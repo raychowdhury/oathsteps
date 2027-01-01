@@ -1,11 +1,11 @@
 "use client";
+import { useI18n } from "@/i18n/LanguageProvider";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { abandonMock, answerMock, createMock, currentQuestionId, pauseMock, resumeMock, startMock, WALKTHROUGH_RULES, type MockState } from "@/domain/mock";
 import { randomSeed } from "@/domain/rng";
 import type { Outcome, PracticeAttempt } from "@/domain/types";
-import { fmtLocalDay } from "@/domain/validation";
 import { getPack, getQuestion } from "@/lib/content";
 import { practiceBank } from "@/lib/path";
 import { getOpenMock, listDynamicAnswers, listMocks, recordAttempt, saveMock, setChecklist } from "@/lib/store/repo";
@@ -20,6 +20,7 @@ import { Screen, Steps } from "@/components/Screen";
 type Kind = "walkthrough" | "full";
 
 function MockInner() {
+  const { language, tr, num, showDay } = useI18n();
   const params = useSearchParams();
   const router = useRouter();
   const { toast } = useToast();
@@ -74,7 +75,7 @@ function MockInner() {
     const r = result.result;
     const rows = result.answers.map((a) => ({ q: getQuestion(a.questionId)?.prompt ?? "", r: a.outcome }));
     const work = result.answers.filter((a) => a.outcome !== "correct").map((a) => a.questionId);
-    const stopNote = r.reason === "exhausted" ? `All ${r.asked} questions asked.` : r.reason === "abandoned" ? "Ended early by you." : `Stopped early after ${r.reason === "reached-pass" ? `${r.pass} correct` : `${result.config.rules.stopIncorrect} incorrect`}, like the real stop rule.`;
+    const stopNote = r.reason === "exhausted" ? tr("All {count} questions asked.", { count: r.asked }) : r.reason === "abandoned" ? tr("Ended early by you.") : r.reason === "reached-pass" ? tr("Stopped early after {count} correct, like the real stop rule.", { count: r.pass }) : tr("Stopped early after {count} incorrect, like the real stop rule.", { count: result.config.rules.stopIncorrect });
     return (
       <Screen
         title="Practice"
@@ -85,57 +86,57 @@ function MockInner() {
           <>
             {work.length > 0 && (
               <Link href={{ pathname: "/practice/session", query: { kind: "weak" } }} className="o-btn o-btn-p o-btn-lg o-btn-block">
-                Review the {work.length} to work on
+                {tr("Review the {count} to work on", { count: work.length })}
               </Link>
             )}
             <Link href="/practice" className="o-btn o-btn-s o-btn-block">
-              Back to Practice
+              {tr("Back to Practice")}
             </Link>
           </>
         }
       >
         <div className="o-page o-narrow" data-testid="mock-results">
           <div className="o-stack-xs">
-            <h1 className="o-h1">{kind === "walkthrough" ? "Walkthrough results" : "Mock results"}</h1>
+            <h1 className="o-h1">{kind === "walkthrough" ? tr("Walkthrough results") : tr("Mock results")}</h1>
             <span className="o-meta">
-              {fmtLocalDay(result.finishedAt)} · {label.toLowerCase()}
-              {result.config.special ? " · 65/20 format" : ""}
+              {showDay(result.finishedAt)} · {language === "en" ? label.toLowerCase() : tr(label)}
+              {result.config.special ? ` · ${tr("65/20 format")}` : ""}
             </span>
           </div>
           <div className="o-card">
             <div className="o-count">
               <div className="o-count-n" data-testid="mock-score">
-                {r.correct} <span>of {r.attempted} correct</span>
+                {num(r.correct)} <span>{tr("of {total} correct", { total: r.attempted })}</span>
               </div>
               <div className="o-help">{stopNote}</div>
             </div>
             <div className="o-grid3">
               <div>
-                <div className="o-strong">{r.attempted}</div>
-                <div className="o-meta">Attempted</div>
+                <div className="o-strong">{num(r.attempted)}</div>
+                <div className="o-meta">{tr("Attempted")}</div>
               </div>
               <div>
-                <div className="o-strong">{r.incorrect}</div>
-                <div className="o-meta">Incorrect</div>
+                <div className="o-strong">{num(r.incorrect)}</div>
+                <div className="o-meta">{tr("Incorrect")}</div>
               </div>
               <div>
-                <div className="o-strong">{r.uncertain}</div>
-                <div className="o-meta">Not sure</div>
+                <div className="o-strong">{num(r.uncertain)}</div>
+                <div className="o-meta">{tr("Not sure")}</div>
               </div>
             </div>
           </div>
           <div className="o-card o-card-amber" style={{ gap: ".25em" }}>
-            <div className="o-strong">Practice result only</div>
-            {kind === "full" && <div className="o-meta">{r.passed ? `Reached the passing mark (${r.pass} correct).` : `Passing needs ${r.pass} correct.`} Self-assessed, not a prediction.</div>}
+            <div className="o-strong">{tr("Practice result only")}</div>
+            {kind === "full" && <div className="o-meta">{tr(r.passed ? "Reached the passing mark ({count} correct)." : "Passing needs {count} correct.", { count: r.pass })} {tr("Self-assessed, not a prediction.")}</div>}
           </div>
           <section className="o-card" style={{ gap: 0 }}>
             <h2 className="o-h2" style={{ marginBottom: ".5em" }}>
-              Question by question
+              {tr("Question by question")}
             </h2>
             {rows.map((row, idx) => (
               <div key={idx} className="o-li">
-                <div className="o-grow">{row.q}</div>
-                <span className={`o-tag ${row.r === "correct" ? "o-tag-ok" : row.r === "incorrect" ? "o-tag-n" : "o-tag-warn"}`}>{row.r === "correct" ? "Correct" : row.r === "incorrect" ? "Incorrect" : "Not sure"}</span>
+                <div className="o-grow" lang="en">{row.q}</div>
+                <span className={`o-tag ${row.r === "correct" ? "o-tag-ok" : row.r === "incorrect" ? "o-tag-n" : "o-tag-warn"}`}>{row.r === "correct" ? tr("Correct") : row.r === "incorrect" ? tr("Incorrect") : tr("Not sure")}</span>
               </div>
             ))}
           </section>
@@ -152,16 +153,16 @@ function MockInner() {
         <Screen title="Practice" tab="practice" back="/practice" showSettings={false}>
           <div className="o-page o-narrow">
             <div className="o-card o-card-guide">
-              <div className="o-strong">{label} paused</div>
+              <div className="o-strong">{tr(kind === "walkthrough" ? "Walkthrough paused" : "Mock paused")}</div>
               <div className="o-meta">
-                Question {active.index + 1} of up to {active.config.rules.asked} · {active.answers.length} answered
+                {tr("Question {current} of up to {total} · {answered} answered", { current: active.index + 1, total: active.config.rules.asked, answered: active.answers.length })}
               </div>
               <div className="o-actions-2">
                 <button className="o-btn o-btn-n" type="button" onClick={() => saveMock(abandonMock(active, nowIso())).then(() => setFinished(abandonMock(active, nowIso())))}>
-                  End and see results
+                  {tr("End and see results")}
                 </button>
                 <button className="o-btn o-btn-p" type="button" onClick={() => saveMock(resumeMock(active))} data-testid="resume-mock">
-                  Resume
+                  {tr("Resume")}
                 </button>
               </div>
             </div>
@@ -176,78 +177,78 @@ function MockInner() {
     const w = active.answers.filter((a) => a.outcome === "incorrect").length;
     const u = active.answers.filter((a) => a.outcome === "uncertain").length;
     const total = active.config.rules.asked;
-    const head = q.requiredCount > 1 ? `Accepted answers · give ${q.requiredCount}` : q.answers.length > 1 ? "Accepted answers · any one is enough" : "Accepted answer";
+    const head = tr(q.requiredCount > 1 ? "Accepted answers · give {count}" : q.answers.length > 1 ? "Accepted answers · any one is enough" : "Accepted answer", { count: q.requiredCount });
     const actions = !revealed ? (
       <button className="o-btn o-btn-p o-btn-lg o-btn-block" type="button" onClick={() => setRevealed(true)} data-testid="mock-reveal">
-        Show answer
+        {tr("Show answer")}
       </button>
     ) : (
       <div className="o-actions-row">
         <button className="o-btn o-btn-p o-btn-col" type="button" onClick={() => mark(active, "correct")} disabled={busy} data-testid="mock-correct">
           <Icon name="check" />
-          Correct
+          {tr("Correct")}
         </button>
         <button className="o-btn o-btn-n o-btn-col" type="button" onClick={() => mark(active, "incorrect")} disabled={busy} data-testid="mock-incorrect">
           <Icon name="again" />
-          Incorrect
+          {tr("Incorrect")}
         </button>
         <button className="o-btn o-btn-n o-btn-col" type="button" onClick={() => mark(active, "uncertain")} disabled={busy} data-testid="mock-unsure">
           <Icon name="flag" />
-          Not sure
+          {tr("Not sure")}
         </button>
       </div>
     );
     return (
-      <Screen title="Practice" tab="practice" back={() => setSheet("exit")} backLabel="Exit walkthrough" showTabs={false} showSettings={false} actions={actions}>
+      <Screen title="Practice" tab="practice" back={() => setSheet("exit")} backLabel={kind === "walkthrough" ? "Exit walkthrough" : "Exit mock"} showTabs={false} showSettings={false} actions={actions}>
         <div className="o-page o-narrow">
           <div className="o-stack-s">
             <div className="o-row-between">
               <span className="o-meta" data-testid="mock-position">
-                {label} · question {active.index + 1} of up to {total}
+                {tr("{label} · question {current} of up to {total}", { label: tr(label), current: active.index + 1, total })}
               </span>
               <span className="o-meta" style={{ textAlign: "right" }}>
-                Correct {c} · Incorrect {w} · Not sure {u}
+                {tr("Correct {correct} · Incorrect {incorrect} · Not sure {unsure}", { correct: c, incorrect: w, unsure: u })}
               </span>
             </div>
             <Steps count={total} current={active.index} full />
           </div>
           <section className="o-card">
-            <p className="o-q">{q.prompt}</p>
+            <p className="o-q" lang="en">{q.prompt}</p>
             <ListenButton text={q.prompt} rate={s.profile.audioRate} style={{ alignSelf: "flex-start" }} />
             {!revealed && (
               <div>
                 <label className="o-label" htmlFor="mk-attempt">
-                  Your answer <span className="o-meta">(optional)</span>
+                  {tr("Your answer")} <span className="o-meta">{tr("(optional)")}</span>
                 </label>
-                <textarea id="mk-attempt" className="o-input" value={attempt} onChange={(e) => setAttempt(e.target.value)} placeholder="Say it out loud, or type it here" />
+                <textarea id="mk-attempt" className="o-input" value={attempt} onChange={(e) => setAttempt(e.target.value)} placeholder={tr("Say it out loud, or type it here")} />
               </div>
             )}
           </section>
           {revealed && (
             <section className="o-card o-reveal" aria-live="polite">
               <div className="o-meta">{head}</div>
-              <ul className="o-row-wrap">
+              <ul className="o-row-wrap" lang="en">
                 {q.answers.map((a) => (
                   <li key={a.text} className="o-chip">
                     {a.text}
                   </li>
                 ))}
               </ul>
-              {q.dynamic && <div className="o-help">{q.dynamic.scope === "federal" ? "This answer can change." : "Depends on where you live."}</div>}
+              {q.dynamic && <div className="o-help">{q.dynamic.scope === "federal" ? tr("This answer can change.") : tr("Depends on where you live.")}</div>}
               {attempt && (
                 <div>
-                  <span className="o-meta">You wrote:</span> {attempt}
+                  <span className="o-meta">{tr("You wrote:")}</span> {attempt}
                 </div>
               )}
             </section>
           )}
         </div>
         {sheet === "exit" && (
-          <Sheet title={`Exit the ${kind === "walkthrough" ? "walkthrough" : "mock"}?`} onClose={() => setSheet(null)}>
-            <p>Your answers are kept.</p>
+          <Sheet title={kind === "walkthrough" ? "Exit the walkthrough?" : "Exit the mock?"} onClose={() => setSheet(null)}>
+            <p>{tr("Your answers are kept.")}</p>
             <div className="o-actions-2">
               <button className="o-btn o-btn-n" type="button" onClick={() => setSheet(null)}>
-                Keep going
+                {tr("Keep going")}
               </button>
               <button
                 className="o-btn o-btn-p"
@@ -255,12 +256,12 @@ function MockInner() {
                 onClick={async () => {
                   await saveMock(pauseMock(active));
                   setSheet(null);
-                  toast(`${label} saved. Resume it from Practice.`);
+                  toast(tr("{label} saved. Resume it from Practice.", { label: tr(label) }));
                   router.push("/practice");
                 }}
                 data-testid="pause-mock"
               >
-                Save and exit
+                {tr("Save and exit")}
               </button>
             </div>
           </Sheet>
@@ -281,55 +282,55 @@ function MockInner() {
       showSettings={false}
       actions={
         <button className="o-btn o-btn-p o-btn-lg o-btn-block" type="button" onClick={begin} disabled={!canStart} data-testid="start-mock">
-          {kind === "walkthrough" ? "Start the walkthrough" : "Start the mock"}
+          {kind === "walkthrough" ? tr("Start the walkthrough") : tr("Start the mock")}
         </button>
       }
     >
       <div className="o-page o-narrow">
         <div className="o-stack-s">
-          <h1 className="o-h1">{label}</h1>
+          <h1 className="o-h1">{tr(label)}</h1>
           {kind === "walkthrough" ? (
             <span className="o-tag o-tag-warn" style={{ alignSelf: "flex-start" }}>
-              Practice format · not a full mock
+              {tr("Practice format · not a full mock")}
             </span>
           ) : (
             <span className="o-tag o-tag-t" style={{ alignSelf: "flex-start" }}>
-              Real stop rule for your path
+              {tr("Real stop rule for your path")}
             </span>
           )}
         </div>
-        <p>{kind === "walkthrough" ? "5 questions. Answer, then mark yourself." : `Up to ${s.route.asked ?? 20} questions. Answer out loud, then mark yourself.`}</p>
+        <p>{kind === "walkthrough" ? tr("5 questions. Answer, then mark yourself.") : tr("Up to {count} questions. Answer out loud, then mark yourself.", { count: s.route.asked ?? 20 })}</p>
         <div className="o-card o-card-guide">
-          <div className="o-meta">The real test for your path</div>
-          <div className="o-strong">{s.route.name}</div>
-          <div>{s.route.mock}</div>
+          <div className="o-meta">{tr("The real test for your path")}</div>
+          <div className="o-strong">{tr(s.route.name)}</div>
+          <div>{tr(s.route.mock)}</div>
         </div>
         <ul className="o-stack-s">
           <li className="o-row" style={{ alignItems: "flex-start" }}>
             <Icon name="check" />
-            <span>Stop and resume any time.</span>
+            <span>{tr("Stop and resume any time.")}</span>
           </li>
           <li className="o-row" style={{ alignItems: "flex-start" }}>
             <Icon name="check" />
-            <span>{rules ? `Ends early at ${rules.pass} correct or ${rules.stopIncorrect} wrong.` : "Ends early when the result is decided, like the real interview. Unsure counts as not correct."}</span>
+            <span>{rules ? tr("Ends early at {pass} correct or {stop} wrong.", { pass: rules.pass, stop: rules.stopIncorrect }) : tr("Ends early when the result is decided, like the real interview. Unsure counts as not correct.")}</span>
           </li>
         </ul>
-        {pool.some((p) => p.unscorable) && <p className="o-meta">{pool.filter((p) => p.unscorable).length} questions with changing answers are left out until you confirm them from an official source.</p>}
+        {pool.some((p) => p.unscorable) && <p className="o-meta">{tr("{count} questions with changing answers are left out until you confirm them from an official source.", { count: pool.filter((p) => p.unscorable).length })}</p>}
         {past.length > 0 && (
           <section className="o-card" style={{ gap: 0 }}>
             <h2 className="o-h2" style={{ marginBottom: ".5em" }}>
-              Past {kind === "walkthrough" ? "walkthroughs" : "mocks"}
+              {kind === "walkthrough" ? tr("Past walkthroughs") : tr("Past mocks")}
             </h2>
             {past.map((m) => (
               <div key={m.config.id} className="o-li">
                 <div className="o-grow">
                   <div className="o-strong">
-                    {m.result!.correct} of {m.result!.attempted} correct
+                    {tr("{correct} of {total} correct", { correct: m.result!.correct, total: m.result!.attempted })}
                   </div>
-                  <div className="o-meta">{fmtLocalDay(m.finishedAt)}</div>
+                  <div className="o-meta">{showDay(m.finishedAt)}</div>
                 </div>
                 <span className="o-meta">
-                  {m.result!.incorrect} incorrect · {m.result!.uncertain} not sure
+                  {tr("{incorrect} incorrect · {unsure} not sure", { incorrect: m.result!.incorrect, unsure: m.result!.uncertain })}
                 </span>
               </div>
             ))}

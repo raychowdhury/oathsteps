@@ -32,30 +32,21 @@ final class AppModel {
         let loaded = store.load()
         data = loaded.data ?? AppData()
         if let aside = loaded.keptAside {
-            storageError = "Saved progress on this iPhone could not be read, so the app started fresh. The old file was kept as \(aside.lastPathComponent)."
+            storageError = tr("Saved progress on this iPhone could not be read, so the app started fresh. The old file was kept as {file}.", ["file": aside.lastPathComponent])
         }
     }
 
-    func tr(_ source: String, _ values: [String: String] = [:]) -> String {
-        // String(localized:locale:) does not reliably select a resource language independently
-        // of the system language. An explicit bundle keeps the in-app selector authoritative.
-        let bundle = Bundle.main.path(forResource: "bn", ofType: "lproj").flatMap(Bundle.init(path:))
-        var result = data.profile.studyLanguage == .bn ? (bundle?.localizedString(forKey: source, value: source, table: nil) ?? source) : source
-        for (key, value) in values { result = result.replacingOccurrences(of: "{\(key)}", with: value) }
-        return result
-    }
+    /// Wording in the learner's language, for sentences built outside the views.
+    var words: Words { .app(data.profile.studyLanguage) }
 
-    func studyDate(_ value: DateOnly) -> String {
-        guard data.profile.studyLanguage == .bn, let day = parseInstant("\(value)T12:00:00Z") else { return fmtDate(value) }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "bn_BD")
-        formatter.timeZone = TimeZone(identifier: "UTC")
-        formatter.dateStyle = .long
-        return formatter.string(from: day)
-    }
+    func tr(_ source: String, _ values: [String: String] = [:]) -> String { words.tr(source, values) }
+    func studyDate(_ value: DateOnly) -> String { words.date(value) }
+    func number(_ value: Int) -> String { words.number(value) }
 
-    func number(_ value: Int) -> String {
-        value.formatted(.number.locale(Locale(identifier: data.profile.studyLanguage == .bn ? "bn_BD" : "en_US")).grouping(.never))
+    /// The learner's local calendar day for a stored instant.
+    func localDay(_ at: Instant?) -> String {
+        guard let at, !at.isEmpty else { return "" }
+        return words.date(instantToDateOnly(at, timeZone: .current))
     }
 
     func setLanguage(_ language: StudyLanguage) {
@@ -78,7 +69,7 @@ final class AppModel {
             try store.save(data)
             storageError = nil
         } catch {
-            storageError = "Your progress could not be saved on this device (\(error.localizedDescription))."
+            storageError = tr("Your progress could not be saved on this device ({error}).", ["error": error.localizedDescription])
         }
     }
 
@@ -118,7 +109,7 @@ final class AppModel {
 
     /// `force` re-applies after notification permission changes, even when the plan is the same.
     func rescheduleNotifications(force: Bool = false) {
-        let planned = plannedNotifications(profile: data.profile, journey: data.journey, device: data.device, today: today)
+        let planned = plannedNotifications(profile: data.profile, journey: data.journey, device: data.device, today: today, words: words)
         guard force || planned != lastPlanned else { return }
         lastPlanned = planned
         Task { await Notifier.apply(planned) }
@@ -174,10 +165,31 @@ final class AppModel {
         }
     }
 
-    func syncNow() async -> String {
+    func syncNow() async -> (ok: Bool, text: String) {
         let p = await push()
         let q = await pull()
-        if let e = p.error ?? q.error { return e }
-        return "Up to date. Sent \(p.sent), merged \(q.merged)."
+        if let e = p.error ?? q.error { return (false, words.saved(e)) }
+        return (true, tr("Up to date. Sent {sent}, merged {merged}.", ["sent": number(p.sent), "merged": number(q.merged)]))
     }
+}
+
+extension Words {
+    // String(localized:locale:) does not reliably select a resource language independently
+    // of the system language. An explicit bundle keeps the in-app selector authoritative.
+    private nonisolated static let banglaPath = Bundle.main.path(forResource: "bn", ofType: "lproj")
+
+    static func app(_ language: StudyLanguage) -> Words { language == .bn ? bangla : .english }
+
+    private nonisolated static let bangla = Words(
+        translate: { source in banglaPath.flatMap(Bundle.init(path:))?.localizedString(forKey: source, value: source, table: nil) ?? source },
+        date: { value in
+            guard let day = parseInstant("\(value)T12:00:00Z") else { return fmtDate(value) }
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "bn_BD@numbers=beng")
+            formatter.timeZone = TimeZone(identifier: "UTC")
+            formatter.dateStyle = .long
+            return formatter.string(from: day)
+        },
+        number: { $0.formatted(.number.locale(Locale(identifier: "bn_BD@numbers=beng")).grouping(.never)) }
+    )
 }

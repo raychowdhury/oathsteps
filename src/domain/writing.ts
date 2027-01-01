@@ -1,3 +1,4 @@
+import { ENGLISH, type Words } from "./words";
 
 export interface WordDiff {
   diffs: number;
@@ -32,6 +33,6 @@ function normalizeKeepStops(s: string): string {
     .trim();
 }
 
-export function describeDiff(d: WordDiff): string {
-  return d.diffs === 0 ? "Matches the sentence" : `${d.diffs} word${d.diffs === 1 ? "" : "s"} different`;
+export function describeDiff(d: WordDiff, words: Words = ENGLISH): string {
+  return words.tr(d.diffs === 0 ? "Matches the sentence" : d.diffs === 1 ? "{count} word different" : "{count} words different", { count: d.diffs });
 }

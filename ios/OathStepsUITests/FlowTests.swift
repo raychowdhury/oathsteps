@@ -93,6 +93,39 @@ extension FlowTests {
         XCTAssertTrue(text("Reading and listening").exists)
     }
 
+    /// Sentences on screen that are still English. Official questions and exercise sentences are not on these screens.
+    private func englishSentences() -> [String] {
+        app.staticTexts.allElementsBoundByIndex.map(\.label).filter {
+            $0.range(of: "[\u{0980}-\u{09FF}]", options: .regularExpression) == nil
+                && $0.range(of: "[A-Za-z]{2,} [a-z]{2,}", options: .regularExpression) != nil
+                && !$0.hasPrefix("USCIS: ") && !$0.hasPrefix("8 CFR")
+        }
+    }
+
+    func testScreensReadInBangla() {
+        launch()
+        onboard()
+        tap("open-settings")
+        tap("language-bn")
+        var english: [String: [String]] = [:]
+        func check(_ name: String) {
+            english[name] = englishSentences()
+            snap("bn-\(name)")
+        }
+        XCTAssertTrue(text("সেটিংস").waitForExistence(timeout: 5))
+        check("settings")
+        tap("close-settings")
+        tab("অনুশীলন"); check("practice")
+        tap("start-walkthrough"); wait("start-mock"); check("mock-start")
+        tap("start-mock")
+        for _ in 0..<4 { tap("mock-reveal"); tap("mock-correct") }
+        XCTAssertTrue(wait("mock-score").label.contains("৪"), "Bangla screens use Bangla digits"); snap("bn-mock-results")
+        tab("সাক্ষাৎকার"); check("interview")
+        tab("আপনার যাত্রা"); check("journey")
+        tap("open-guide"); XCTAssertTrue(text("খসড়া").waitForExistence(timeout: 5)); check("guide")
+        XCTAssertEqual(english.filter { !$0.value.isEmpty }, [:])
+    }
+
     func testOnboardingChoosesTheTestFromTheFilingDate() {
         launch()
         snap("welcome")
@@ -250,7 +283,7 @@ extension FlowTests {
         XCTAssertTrue(wait("account-msg", 15).label.contains("Account created"))
         tap("migrate")
         XCTAssertTrue(wait("sync-now", 15).exists)
-        XCTAssertTrue(wait("account-msg").label.hasPrefix("Synced"))
+        XCTAssertTrue(wait("account-msg").label.hasPrefix("Sync finished"))
         tap("sync-now")
         let msg = wait("account-msg")
         let done = NSPredicate(format: "label BEGINSWITH 'Up to date'")

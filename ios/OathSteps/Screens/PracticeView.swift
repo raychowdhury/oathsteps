@@ -15,7 +15,7 @@ struct PracticeView: View {
         Page {
             TabHeading(title: "Practice", note: s.route.key == .none ? "Practicing the 2025 list until you add your filing date" : nil)
             Label {
-                Text("Official questions: ").bold() + Text("\(s.questions.count) from the USCIS list\(s.route.special ? " (65/20 set)" : ""). ") + Text(review.humanReviewed ? "Wording and answers are machine-checked and expert-reviewed." : "Wording and answers are machine-checked, not yet expert-reviewed.")
+                Text(model.tr("Official questions:")).bold() + Text(" " + model.tr(s.route.special ? "{count} from the USCIS list (65/20 set)." : "{count} from the USCIS list.", ["count": model.number(s.questions.count)]) + " ") + Text(model.tr(review.humanReviewed ? "Wording and answers are machine-checked and expert-reviewed." : "Wording and answers are machine-checked, not yet expert-reviewed."))
             } icon: {
                 Image(systemName: "info.circle").foregroundStyle(OS.tealStrong)
             }
@@ -24,22 +24,22 @@ struct PracticeView: View {
             if let open = model.data.openMock {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(open.config.kind == .walkthrough ? "Walkthrough paused" : "Mock paused").font(.body.weight(.semibold))
-                        Text("Question \(open.index + 1) of up to \(open.config.rules.asked) · \(open.answers.count) answered").font(.meta).foregroundStyle(OS.muted)
+                        Text(model.tr(open.config.kind == .walkthrough ? "Walkthrough paused" : "Mock paused")).font(.body.weight(.semibold))
+                        Text(model.tr("Question {current} of up to {total} · {answered} answered", ["current": model.number(open.index + 1), "total": model.number(open.config.rules.asked), "answered": model.number(open.answers.count)])).font(.meta).foregroundStyle(OS.muted)
                     }
                     Spacer()
-                    NavigationLink("Resume", value: Destination.mock(open.config.kind)).buttonStyle(.primarySmall).fixedSize()
+                    NavigationLink(model.tr("Resume"), value: Destination.mock(open.config.kind)).buttonStyle(.primarySmall).fixedSize()
                 }
                 .foregroundStyle(OS.ink)
                 .card(.guide)
             }
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "Due for review", trailing: "\(due.count) due")
+                SectionHeader(title: "Due for review", trailing: model.tr("{count} due", ["count": model.number(due.count)]))
                 if due.isEmpty {
-                    Text("Nothing due right now.").foregroundStyle(OS.muted)
+                    Text(model.tr("Nothing due right now.")).foregroundStyle(OS.muted)
                 } else {
-                    Text("Reviewing after a gap helps answers stick.").foregroundStyle(OS.muted)
-                    NavigationLink("Review \(due.count) now", value: Destination.session(.review)).buttonStyle(.primarySmall).fixedSize()
+                    Text(model.tr("Reviewing after a gap helps answers stick.")).foregroundStyle(OS.muted)
+                    NavigationLink(model.tr("Review {count} now", ["count": model.number(due.count)]), value: Destination.session(.review)).buttonStyle(.primarySmall).fixedSize()
                 }
             }
             .card()
@@ -57,21 +57,21 @@ struct PracticeView: View {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(title: "Mock tests")
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Sample walkthrough · 5 questions").font(.body.weight(.semibold))
-                    Text("Answer, then check yourself.").foregroundStyle(OS.muted)
-                    NavigationLink("Start walkthrough", value: Destination.mock(.walkthrough)).buttonStyle(.primarySmall).fixedSize().accessibilityIdentifier("start-walkthrough")
+                    Text(model.tr("Sample walkthrough · 5 questions")).font(.body.weight(.semibold))
+                    Text(model.tr("Answer, then check yourself.")).foregroundStyle(OS.muted)
+                    NavigationLink(model.tr("Start walkthrough"), value: Destination.mock(.walkthrough)).buttonStyle(.primarySmall).fixedSize().accessibilityIdentifier("start-walkthrough")
                 }
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("Full-format mock").font(.body.weight(.semibold))
+                        Text(model.tr("Full-format mock")).font(.body.weight(.semibold))
                         if s.route.key == .none { Tag(text: "Needs your test version", tone: .neutral) }
                     }
-                    Text(s.route.mock).foregroundStyle(OS.muted)
+                    Text(model.tr(s.route.mock)).foregroundStyle(OS.muted)
                     if s.route.key != .none {
-                        NavigationLink("Start full-format mock", value: Destination.mock(.full)).buttonStyle(.secondary).fixedSize().accessibilityIdentifier("start-full-mock")
+                        NavigationLink(model.tr("Start full-format mock"), value: Destination.mock(.full)).buttonStyle(.secondary).fixedSize().accessibilityIdentifier("start-full-mock")
                     } else {
-                        Text("Add your filing date in Settings or on Today.").font(.meta).foregroundStyle(OS.muted)
+                        Text(model.tr("Add your filing date in Settings or on Today.")).font(.meta).foregroundStyle(OS.muted)
                     }
                 }
             }
@@ -79,15 +79,15 @@ struct PracticeView: View {
             .card()
             howToPractice
         }
-        .navigationTitle("Practice")
+        .navigationTitle(model.tr("Practice"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SettingsToolbar() }
     }
 
     private func weakCard(weak: [String]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Needs work and saved", trailing: "\(weak.count) questions")
-            if weak.isEmpty { Text("Nothing here yet.").foregroundStyle(OS.muted) }
+            SectionHeader(title: "Needs work and saved", trailing: model.tr("{count} questions", ["count": model.number(weak.count)]))
+            if weak.isEmpty { Text(model.tr("Nothing here yet.")).foregroundStyle(OS.muted) }
             ForEach(weak.prefix(20), id: \.self) { id in
                 if let q = model.content.question(id) {
                     let r = model.data.reviewStates[id]
@@ -111,7 +111,7 @@ struct PracticeView: View {
                 }
             }
             if !weak.isEmpty {
-                NavigationLink("Practice all of these", value: Destination.session(.weak)).buttonStyle(.secondary).fixedSize()
+                NavigationLink(model.tr("Practice all of these"), value: Destination.session(.weak)).buttonStyle(.secondary).fixedSize()
             }
         }
         .card()
@@ -122,14 +122,14 @@ struct PracticeView: View {
         let mode = model.data.profile.mode
         return VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "How to practice")
-            Text("Answer mode").font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
-            Picker("Answer mode", selection: Binding(get: { mode }, set: { m in model.update { $0.updateProfile { $0.mode = m } } })) {
-                Text("Recall (recommended)").tag(PracticeMode.recall)
-                Text("Multiple choice").tag(PracticeMode.choice)
+            Text(model.tr("Answer mode")).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
+            Picker(model.tr("Answer mode"), selection: Binding(get: { mode }, set: { m in model.update { $0.updateProfile { $0.mode = m } } })) {
+                Text(model.tr("Recall (recommended)")).tag(PracticeMode.recall)
+                Text(model.tr("Multiple choice")).tag(PracticeMode.choice)
             }
             .pickerStyle(.segmented)
-            Text(mode == .recall ? "Like the interview. Counts toward progress." : "Easier. Doesn’t count toward progress.").font(.meta).foregroundStyle(OS.muted)
-            Toggle("Read questions aloud", isOn: Binding(get: { model.data.profile.autoplay }, set: { v in model.update { $0.updateProfile { $0.autoplay = v } } }))
+            Text(model.tr(mode == .recall ? "Like the interview. Counts toward progress." : "Easier. Doesn’t count toward progress.")).font(.meta).foregroundStyle(OS.muted)
+            Toggle(model.tr("Read questions aloud"), isOn: Binding(get: { model.data.profile.autoplay }, set: { v in model.update { $0.updateProfile { $0.autoplay = v } } }))
                 .tint(OS.teal)
                 .foregroundStyle(OS.ink)
         }
@@ -139,6 +139,7 @@ struct PracticeView: View {
 
 /// A topic row with six dots: filled = share answered correctly last time, dark = share that needs another try.
 private struct TopicRow: View {
+    @Environment(AppModel.self) private var model
     let topic: Topic
     let data: AppData
 
@@ -150,8 +151,8 @@ private struct TopicRow: View {
         let now = Int((Double(states.filter { ($0?.seenCount ?? 0) > 0 && $0?.lastOutcome != .correct }.count) / total * 6).rounded())
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(topic.subsection).font(.body.weight(.semibold)).foregroundStyle(OS.ink).multilineTextAlignment(.leading)
-                Text("Seen \(seen) of \(topic.questionIds.count) questions").font(.meta).foregroundStyle(OS.muted)
+                Text(model.tr(topic.subsection)).font(.body.weight(.semibold)).foregroundStyle(OS.ink).multilineTextAlignment(.leading)
+                Text(model.tr("Seen {seen} of {total} questions", ["seen": model.number(seen), "total": model.number(topic.questionIds.count)])).font(.meta).foregroundStyle(OS.muted)
             }
             Spacer()
             HStack(spacing: 3) {

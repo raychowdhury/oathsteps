@@ -279,10 +279,10 @@ struct SessionView: View {
     private func answerCard(_ q: Question) -> some View {
         let varies = q.dynamic != nil
         let conf = model.data.dynamicAnswers[q.id]
-        let head = q.requiredCount > 1 ? "Accepted answers · give \(q.requiredCount)" : q.answers.count > 1 ? model.tr("Accepted answers · any one is enough") : model.tr("Accepted answer")
+        let head = model.tr(q.requiredCount > 1 ? "Accepted answers · give {count}" : q.answers.count > 1 ? "Accepted answers · any one is enough" : "Accepted answer", ["count": model.number(q.requiredCount)])
         let state = model.data.profile.state
         let national = q.dynamic?.scope == .federal
-        let variesText = national ? model.tr("The answer is the same in every state, but it can change. Check it on the official site.") : state == "DC" ? "In D.C., answer as the official list says for the District." : stateName(state).map { "Check the current answer for your state (\($0)) on an official site." } ?? "Add your state in Settings, then check its official website."
+        let variesText = national ? model.tr("The answer is the same in every state, but it can change. Check it on the official site.") : state == "DC" ? model.tr("In D.C., answer as the official list says for the District.") : stateName(state).map { model.tr("Check the current answer for your state ({state}) on an official site.", ["state": $0]) } ?? model.tr("Add your state in Settings, then check its official website.")
         return VStack(alignment: .leading, spacing: 12) {
             if !varies {
                 Text(head).font(.meta).foregroundStyle(OS.muted)
@@ -297,17 +297,17 @@ struct SessionView: View {
             } else if let rule = q.dynamic {
                 VStack(alignment: .leading, spacing: 8) {
                     Label(model.tr(national ? "This answer can change" : "Answer depends on where you live"), systemImage: "flag").font(.body.weight(.semibold)).foregroundStyle(OS.amber)
-                    Text(conf.map { "You confirmed: \($0.answer) (\($0.region), checked \($0.confirmedOn))." } ?? variesText).foregroundStyle(OS.ink).accessibilityIdentifier("dynamic-status")
+                    Text(conf.map { model.tr("You confirmed: {answer} ({region}, checked {date}).", ["answer": $0.answer, "region": $0.region, "date": model.data.profile.studyLanguage == .bn ? model.studyDate($0.confirmedOn) : $0.confirmedOn]) } ?? variesText).foregroundStyle(OS.ink).accessibilityIdentifier("dynamic-status")
                     if let note = q.answers.first?.note { Text(note).font(.meta).foregroundStyle(OS.muted) }
                     ExternalLink(title: rule.lookupLabel, url: rule.lookupUrl)
-                    Button(conf == nil ? "Record the answer I confirmed" : "Update the answer I confirmed") { sheet = .confirm }
+                    Button(model.tr(conf == nil ? "Record the answer I confirmed" : "Update the answer I confirmed")) { sheet = .confirm }
                         .buttonStyle(.secondary)
                         .accessibilityIdentifier("confirm-dynamic")
                 }
                 .card(.amber, padding: 12)
             }
             if !attempt.isEmpty && !isChoice {
-                (Text("You wrote: ").font(.meta).foregroundColor(OS.muted) + Text(attempt)).foregroundStyle(OS.ink)
+                (Text(model.tr("You wrote:") + " ").font(.meta).foregroundColor(OS.muted) + Text(attempt)).foregroundStyle(OS.ink)
             }
             HStack {
                 Text(q.bank == .v2008 ? model.tr("From the 2008 list") : model.tr("From the 2025 list")).font(.meta).foregroundStyle(OS.muted)
@@ -388,7 +388,7 @@ struct SessionView: View {
 
     private func count(_ n: Int, _ label: String, _ tone: Tag.Tone, _ id: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("\(n)").font(.largeTitle.weight(.bold)).foregroundStyle(OS.ink).accessibilityIdentifier(id)
+            Text(model.number(n)).font(.largeTitle.weight(.bold)).foregroundStyle(OS.ink).accessibilityIdentifier(id)
             Tag(text: label, tone: tone)
         }
         .card(padding: 14)
@@ -448,16 +448,16 @@ private struct SourceSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(question.prompt).foregroundStyle(OS.ink)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(pack.review.humanReviewed ? "Official wording · machine-checked and expert-reviewed" : "Official wording · machine-checked, not yet expert-reviewed").font(.body.weight(.semibold))
-                        Text("Question \(question.number) of the \(question.bank.rawValue) list · pack \(pack.version)").font(.meta).foregroundStyle(OS.muted)
+                        Text(model.tr(pack.review.humanReviewed ? "Official wording · machine-checked and expert-reviewed" : "Official wording · machine-checked, not yet expert-reviewed")).font(.body.weight(.semibold))
+                        Text(model.tr("Question {number} of the {bank} list · pack {version}", ["number": model.number(question.number), "bank": Int(question.bank.rawValue).map(model.number) ?? question.bank.rawValue, "version": pack.version])).font(.meta).foregroundStyle(OS.muted)
                     }
                     .foregroundStyle(OS.ink)
                     .card(pack.review.humanReviewed ? .guide : .amber)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Official source for your path").font(.meta).foregroundStyle(OS.muted)
+                        Text(model.tr("Official source for your path")).font(.meta).foregroundStyle(OS.muted)
                         if let src { ExternalLink(title: src.label, url: src.url) }
                     }
-                    if question.dynamic != nil { Text("Changes with elections. Check before your interview.").foregroundStyle(OS.muted) }
+                    if question.dynamic != nil { Text(model.tr("Changes with elections. Check before your interview.")).foregroundStyle(OS.muted) }
                 }
                 .padding(16)
             }
@@ -487,14 +487,14 @@ private struct ReportSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     if sent {
                         VStack(alignment: .leading, spacing: 6) {
-                            Label("Report saved", systemImage: "checkmark").font(.body.weight(.semibold)).foregroundStyle(OS.forest)
-                            Text("Thanks. It stays on this device and is included in your export.").foregroundStyle(OS.ink)
+                            Label(model.tr("Report saved"), systemImage: "checkmark").font(.body.weight(.semibold)).foregroundStyle(OS.forest)
+                            Text(model.tr("Thanks. It stays on this device and is included in your export.")).foregroundStyle(OS.ink)
                         }
                         .card(.ok)
-                        Button("Back to the question") { dismiss() }.buttonStyle(.primary)
+                        Button(model.tr("Back to the question")) { dismiss() }.buttonStyle(.primary)
                     } else {
-                        Text("Reports stay on this device until you export or sync them.").foregroundStyle(OS.muted)
-                        Text("What’s the problem?").font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
+                        Text(model.tr("Reports stay on this device until you export or sync them.")).foregroundStyle(OS.muted)
+                        Text(model.tr("What’s the problem?")).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
                         ForEach(REPORT_REASONS, id: \.self) { r in
                             Button {
                                 reason = r
@@ -502,7 +502,7 @@ private struct ReportSheet: View {
                             } label: {
                                 HStack {
                                     Image(systemName: reason == r ? "largecircle.fill.circle" : "circle").foregroundStyle(reason == r ? OS.teal : OS.control)
-                                    Text(r).foregroundStyle(OS.ink)
+                                    Text(model.tr(r)).foregroundStyle(OS.ink)
                                     Spacer()
                                 }
                                 .padding(12)
@@ -513,16 +513,16 @@ private struct ReportSheet: View {
                         }
                         if error { ErrorText(text: "Choose one problem so we know what to check.") }
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Details (optional)").font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
-                            TextField("Don’t include personal information", text: $text, axis: .vertical)
+                            Text(model.tr("Details (optional)")).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
+                            TextField(model.tr("Don’t include personal information"), text: $text, axis: .vertical)
                                 .lineLimit(3...6)
                                 .padding(12)
                                 .background(OS.surface, in: RoundedRectangle(cornerRadius: 8))
                                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(OS.control, lineWidth: 1.5))
                                 .onChange(of: text) { if text.count > 300 { text = String(text.prefix(300)) } }
-                            Text("\(text.count) of 300 characters").font(.meta).foregroundStyle(OS.muted)
+                            Text(model.tr("{count} of 300 characters", ["count": model.number(text.count)])).font(.meta).foregroundStyle(OS.muted)
                         }
-                        Button("Send report") {
+                        Button(model.tr("Send report")) {
                             guard !reason.isEmpty else { error = true; return }
                             let r = CorrectionReport(questionId: question.id, packVersion: model.content.pack(question.bank).version, reason: reason, message: String(text.prefix(300)), createdAt: nowIso())
                             model.update { $0.saveReport(r) }
@@ -555,7 +555,7 @@ private struct ConfirmDynamicSheet: View {
     var body: some View {
         let scope = question.dynamic?.scope
         EditSheet(title: "Record the answer you confirmed", saveId: "save-dynamic", onSave: save) {
-            Text("Check an official source first. This stays on your device and is never generated by the app.").foregroundStyle(OS.muted)
+            Text(model.tr("Check an official source first. This stays on your device and is never generated by the app.")).foregroundStyle(OS.muted)
             field("Answer you confirmed", $answer, id: "dyn-answer")
             field(scope == .district ? "Your state and district" : scope == .state ? "Your state or territory" : "Applies to", $region, id: "dyn-region")
             DateOnlyField(label: "Date you checked", value: $date, maximum: model.today, allowClear: false)
@@ -573,8 +573,8 @@ private struct ConfirmDynamicSheet: View {
 
     private func field(_ label: String, _ value: Binding<String>, id: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
-            TextField(label, text: value)
+            Text(model.tr(label)).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
+            TextField(model.tr(label), text: value)
                 .padding(12)
                 .background(OS.surface, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(OS.control, lineWidth: 1.5))
