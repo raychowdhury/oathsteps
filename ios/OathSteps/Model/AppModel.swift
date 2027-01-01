@@ -36,6 +36,32 @@ final class AppModel {
         }
     }
 
+    func tr(_ source: String, _ values: [String: String] = [:]) -> String {
+        // String(localized:locale:) does not reliably select a resource language independently
+        // of the system language. An explicit bundle keeps the in-app selector authoritative.
+        let bundle = Bundle.main.path(forResource: "bn", ofType: "lproj").flatMap(Bundle.init(path:))
+        var result = data.profile.studyLanguage == .bn ? (bundle?.localizedString(forKey: source, value: source, table: nil) ?? source) : source
+        for (key, value) in values { result = result.replacingOccurrences(of: "{\(key)}", with: value) }
+        return result
+    }
+
+    func studyDate(_ value: DateOnly) -> String {
+        guard data.profile.studyLanguage == .bn, let day = parseInstant("\(value)T12:00:00Z") else { return fmtDate(value) }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "bn_BD")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateStyle = .long
+        return formatter.string(from: day)
+    }
+
+    func number(_ value: Int) -> String {
+        value.formatted(.number.locale(Locale(identifier: data.profile.studyLanguage == .bn ? "bn_BD" : "en_US")).grouping(.never))
+    }
+
+    func setLanguage(_ language: StudyLanguage) {
+        update { $0.updateProfile { $0.studyLanguage = language } }
+    }
+
     var today: DateOnly { todayDateOnly() }
     var snapshot: Snapshot { Snapshot(data: data, content: content, today: today) }
 
@@ -57,8 +83,8 @@ final class AppModel {
     }
 
     func say(_ text: String, undo: (@MainActor () -> Void)? = nil) {
-        toast = ToastMessage(text: text, undo: undo)
-        UIAccessibility.post(notification: .announcement, argument: text)
+        toast = ToastMessage(text: tr(text), undo: undo)
+        UIAccessibility.post(notification: .announcement, argument: tr(text))
     }
 
     // MARK: Whole-store actions

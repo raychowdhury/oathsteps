@@ -1,4 +1,5 @@
 "use client";
+import { BanglaPreviewNotice, useI18n } from "@/i18n/LanguageProvider";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,7 +11,7 @@ import { useSession } from "@/lib/auth-client";
 import { allPacks } from "@/lib/content";
 import { loadDemoLearner } from "@/lib/demo";
 import { guide } from "@/lib/guide";
-import { clearOfflineCaches, downloadForOffline } from "@/lib/offline";
+import { clearOfflineCaches, downloadForOffline, OFFLINE_CACHE_VERSION } from "@/lib/offline";
 import { destroyDb } from "@/lib/store/db";
 import { exportAll, getMeta, listChecklist, listReports, outboxSummary, resetPractice, saveJourney, saveProfile, setChecklist, setMeta } from "@/lib/store/repo";
 import { useData } from "@/lib/store/useData";
@@ -25,6 +26,7 @@ import { Screen } from "@/components/Screen";
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ v: h, l: `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? "AM" : "PM"}` }));
 
 export default function SettingsPage() {
+  const { tr } = useI18n();
   const router = useRouter();
   const { toast } = useToast();
   const { data: session } = useSession();
@@ -52,7 +54,7 @@ export default function SettingsPage() {
     const r = await downloadForOffline();
     setBusy(false);
     if (r.ok) {
-      await setMeta("offlineDownload", { at: new Date().toISOString(), cached: r.cached });
+      await setMeta("offlineDownload", { at: new Date().toISOString(), cached: r.cached, cacheVersion: OFFLINE_CACHE_VERSION });
       toast(`Saved ${r.cached} files for offline use. Listening uses the voices on this device.`);
     } else toast(r.error);
   };
@@ -91,7 +93,7 @@ export default function SettingsPage() {
     setBusy(true);
     await loadDemoLearner(todayDateOnly());
     setBusy(false);
-    toast("Loaded a returning learner with illustrative, fictional history.");
+    toast(tr("Loaded a returning learner with illustrative, fictional history."));
   };
   const clearDemo = async () => {
     await resetPractice();
@@ -104,53 +106,53 @@ export default function SettingsPage() {
   };
 
   return (
-    <Screen title="Settings" tab="today" back="/" showSettings={false} demo={extra.demo}>
+    <Screen title={tr("Settings")} tab="today" back="/" showSettings={false} demo={extra.demo}>
       <div className="o-page">
-        <h1 className="o-h1">Settings</h1>
+        <h1 className="o-h1">{tr("Settings")}</h1>
+        <BanglaPreviewNotice />
         <div className="o-cols">
           <div className="o-stack">
             <section className="o-card">
-              <h2 className="o-h2">Reading and listening</h2>
+              <h2 className="o-h2">{tr("Reading and listening")}</h2>
               <div>
                 <label className="o-label" htmlFor="set-lang">
-                  Help language
-                </label>
-                <select id="set-lang" className="o-input" value="en" disabled>
-                  <option value="en">English</option>
+                  {tr("Help language")}</label>
+                <select id="set-lang" className="o-input" value={p.studyLanguage} onChange={(e) => update({ studyLanguage: e.target.value === "bn" ? "bn" : "en" })}>
+                  <option value="en">English</option><option value="bn">বাংলা · প্রিভিউ</option>
                 </select>
                 <div className="o-meta" style={{ marginTop: ".375em" }}>
-                  Other languages will be offered after a reviewed translation exists.
+                  English / বাংলা
                 </div>
               </div>
               <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
-                <legend className="o-label">Appearance</legend>
+                <legend className="o-label">{tr("Appearance")}</legend>
                 <div className="o-seg">
                   {(["system", "light", "dark"] as const).map((t) => (
                     <label key={t} className={p.theme === t ? "o-on" : ""}>
                       <input type="radio" name="theme" checked={p.theme === t} onChange={() => update({ theme: t })} />
-                      <span>{t === "system" ? "System" : t === "light" ? "Light" : "Dark"}</span>
+                      <span>{t === "system" ? tr("System") : t === "light" ? tr("Light") : tr("Dark")}</span>
                     </label>
                   ))}
                 </div>
               </fieldset>
               <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
-                <legend className="o-label">Text size</legend>
+                <legend className="o-label">{tr("Text size")}</legend>
                 <div className="o-seg">
-                  {([["normal", "Default"], ["large", "Large"], ["xlarge", "Larger"]] as const).map(([v, l]) => (
+                  {([["normal", tr("Default")], ["large", tr("Large")], ["xlarge", tr("Larger")]] as const).map(([v, l]) => (
                     <label key={v} className={p.textSize === v ? "o-on" : ""}>
                       <input type="radio" name="ts" checked={p.textSize === v} onChange={() => update({ textSize: v })} />
-                      <span>{l}</span>
+                      <span>{tr(l)}</span>
                     </label>
                   ))}
                 </div>
               </fieldset>
               <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
-                <legend className="o-label">Audio speed</legend>
+                <legend className="o-label">{tr("Audio speed")}</legend>
                 <div className="o-seg">
-                  {([[0.8, "Slower"], [1, "Normal"], [1.2, "Faster"]] as const).map(([v, l]) => (
+                  {([[0.8, tr("Slower")], [1, tr("Normal")], [1.2, tr("Faster")]] as const).map(([v, l]) => (
                     <label key={v} className={p.audioRate === v ? "o-on" : ""}>
                       <input type="radio" name="sp" checked={p.audioRate === v} onChange={() => update({ audioRate: v })} />
-                      <span>{l}</span>
+                      <span>{tr(l)}</span>
                     </label>
                   ))}
                 </div>
@@ -158,33 +160,32 @@ export default function SettingsPage() {
               <label className="o-switch">
                 <input type="checkbox" role="switch" checked={p.reduceMotion} onChange={() => update({ reduceMotion: !p.reduceMotion })} />
                 <span className="o-switch-ui" />
-                <span>Reduce motion</span>
+                <span>{tr("Reduce motion")}</span>
               </label>
             </section>
             <section className="o-card">
-              <h2 className="o-h2">Reminders</h2>
+              <h2 className="o-h2">{tr("Reminders")}</h2>
               <label className="o-switch">
                 <input type="checkbox" role="switch" checked={rem.study} onChange={() => setRem({ study: !rem.study })} />
                 <span className="o-switch-ui" />
                 <span className="o-grow">
-                  <span className="o-strong">Study reminders</span>
+                  <span className="o-strong">{tr("Study reminders")}</span>
                 </span>
               </label>
               {rem.study && (
                 <div className="o-stack-xs" style={{ paddingLeft: ".25em" }}>
                   <label className="o-check">
                     <input type="checkbox" checked={rem.daily} onChange={() => setRem({ daily: !rem.daily })} />
-                    <span>Daily practice</span>
+                    <span>{tr("Daily practice")}</span>
                   </label>
                   <label className="o-check">
                     <input type="checkbox" checked={rem.review} onChange={() => setRem({ review: !rem.review })} />
-                    <span>When reviews are due</span>
+                    <span>{tr("When reviews are due")}</span>
                   </label>
                   <div className="o-grid2">
                     <div>
                       <label className="o-label" htmlFor="q-from">
-                        Quiet from
-                      </label>
+                        {tr("Quiet from")}</label>
                       <select id="q-from" className="o-input" value={rem.quietFrom} onChange={(e) => setRem({ quietFrom: Number(e.target.value) })}>
                         {HOURS.map((h) => (
                           <option key={h.v} value={h.v}>
@@ -195,8 +196,7 @@ export default function SettingsPage() {
                     </div>
                     <div>
                       <label className="o-label" htmlFor="q-to">
-                        Quiet until
-                      </label>
+                        {tr("Quiet until")}</label>
                       <select id="q-to" className="o-input" value={rem.quietTo} onChange={(e) => setRem({ quietTo: Number(e.target.value) })}>
                         {HOURS.map((h) => (
                           <option key={h.v} value={h.v}>
@@ -206,7 +206,7 @@ export default function SettingsPage() {
                       </select>
                     </div>
                   </div>
-                  {rem.quietFrom === rem.quietTo && <ErrorLine>Start and end can’t be the same time.</ErrorLine>}
+                  {rem.quietFrom === rem.quietTo && <ErrorLine>{tr("Start and end can’t be the same time.")}</ErrorLine>}
                   <div className="o-meta">{remCount} study reminders on</div>
                 </div>
               )}
@@ -214,9 +214,9 @@ export default function SettingsPage() {
                 <input type="checkbox" role="switch" checked={rem.appointments} onChange={() => setRem({ appointments: !rem.appointments })} />
                 <span className="o-switch-ui" />
                 <span className="o-grow">
-                  <span className="o-strong">Appointment reminders</span>
+                  <span className="o-strong">{tr("Appointment reminders")}</span>
                   <br />
-                  <span className="o-meta">7 days and 1 day before</span>
+                  <span className="o-meta">{tr("7 days and 1 day before")}</span>
                 </span>
               </label>
               <p className="o-meta">Reminders show inside the app and in your calendar export. No push notifications are sent.</p>
@@ -224,33 +224,31 @@ export default function SettingsPage() {
           </div>
           <div className="o-stack">
             <section className="o-card">
-              <h2 className="o-h2">Your study path</h2>
+              <h2 className="o-h2">{tr("Your study path")}</h2>
               <div className="o-li" style={{ paddingTop: 0 }}>
                 <div className="o-grow">
-                  <div className="o-meta">Civics test</div>
+                  <div className="o-meta">{tr("Civics test")}</div>
                   <div className="o-strong" data-testid="settings-path">
-                    {s.route.short}
+                    {tr(s.route.short)}
                   </div>
-                  <div className="o-meta">{p.filingDate ? `Filed ${fmtDate(p.filingDate)}` : "No filing date"}</div>
+                  <div className="o-meta">{p.filingDate ? `Filed ${fmtDate(p.filingDate)}` : tr("No filing date")}</div>
                 </div>
                 <button className="o-btn o-btn-g" type="button" onClick={() => setSheet("filing")}>
-                  Change
-                </button>
+                  {tr("Change")}</button>
               </div>
               <div className="o-li">
                 <div className="o-grow">
-                  <div className="o-meta">Interview date (optional)</div>
-                  <div className="o-strong">{iv.date ? `${fmtDate(iv.date)} · ${statusLabel("interview", iv.status)}` : "Not added"}</div>
+                  <div className="o-meta">{tr("Interview date (optional)")}</div>
+                  <div className="o-strong">{iv.date ? `${fmtDate(iv.date)} · ${statusLabel("interview", iv.status)}` : tr("Not added")}</div>
                 </div>
                 <button className="o-btn o-btn-g" type="button" onClick={() => setSheet("interview")}>
-                  Change
-                </button>
+                  {tr("Change")}</button>
               </div>
               <div className="o-li">
                 <div className="o-grow">
-                  <div className="o-meta">State or territory (optional)</div>
-                  <select className="o-input" value={p.state ?? ""} onChange={(e) => update({ state: e.target.value || null })} aria-label="State or territory">
-                    <option value="">Choose one (optional)</option>
+                  <div className="o-meta">{tr("State or territory (optional)")}</div>
+                  <select className="o-input" value={p.state ?? ""} onChange={(e) => update({ state: e.target.value || null })} aria-label={tr("State or territory")}>
+                    <option value="">{tr("Choose one (optional)")}</option>
                     {US_STATES.map((st) => (
                       <option key={st.code} value={st.code}>
                         {st.name}
@@ -261,71 +259,64 @@ export default function SettingsPage() {
               </div>
             </section>
             <section className="o-card">
-              <h2 className="o-h2">Offline</h2>
+              <h2 className="o-h2">{tr("Offline")}</h2>
               <div className="o-row">
-                <span className={`o-tag ${s.downloaded ? "o-tag-ok" : "o-tag-n"}`}>{s.downloaded ? "Downloaded" : "Not downloaded"}</span>
-                <span className="o-meta">App and all questions</span>
+                <span className={`o-tag ${s.downloaded ? "o-tag-ok" : "o-tag-n"}`}>{s.downloaded ? tr("Downloaded") : tr("Not downloaded")}</span>
+                <span className="o-meta">{tr("App and all questions")}</span>
               </div>
               {!s.downloaded ? (
                 <button className="o-btn o-btn-s" type="button" onClick={download} disabled={busy} style={{ alignSelf: "flex-start" }} data-testid="download-offline">
                   <Icon name="download" />
-                  Download for offline use
-                </button>
+                  {tr("Download for offline use")}</button>
               ) : (
                 <button className="o-btn o-btn-g" type="button" onClick={removeDownload} style={{ alignSelf: "flex-start" }}>
-                  Remove download
-                </button>
+                  {tr("Remove download")}</button>
               )}
             </section>
             <section className="o-card">
-              <h2 className="o-h2">Account and sync</h2>
-              <p className="o-help">{session ? `Signed in as ${session.user.email}. ${extra.outbox.pending} change${extra.outbox.pending === 1 ? "" : "s"} waiting to sync${extra.outbox.failed ? `, ${extra.outbox.failed} failed` : ""}.` : "Optional. Keeps your progress across devices. Guest study is complete without one."}</p>
+              <h2 className="o-h2">{tr("Account and sync")}</h2>
+              <p className="o-help">{session ? `Signed in as ${session.user.email}. ${extra.outbox.pending} change${extra.outbox.pending === 1 ? "" : "s"} waiting to sync${extra.outbox.failed ? `, ${extra.outbox.failed} failed` : ""}.` : tr("Optional. Keeps your progress across devices. Guest study is complete without one.")}</p>
               <Link href="/account" className="o-btn o-btn-n" style={{ justifyContent: "flex-start" }}>
                 <Icon name="person" />
-                {session ? "Manage account and sync" : "Create account or sign in"}
+                {session ? tr("Manage account and sync") : tr("Create account or sign in")}
               </Link>
             </section>
             <section className="o-card">
-              <h2 className="o-h2">Your data</h2>
-              <p className="o-help">Stays on this device unless you sign in and choose to sync.</p>
+              <h2 className="o-h2">{tr("Your data")}</h2>
+              <p className="o-help">{tr("Stays on this device unless you sign in and choose to sync.")}</p>
               <button className="o-btn o-btn-n" type="button" onClick={() => setSheet("export")} style={{ justifyContent: "flex-start" }} data-testid="export-json">
                 <Icon name="upload" />
-                Export my study data
-              </button>
+                {tr("Export my study data")}</button>
               <button className="o-btn o-btn-n" type="button" onClick={() => setSheet("reset")} style={{ justifyContent: "flex-start" }} data-testid="reset-practice">
                 <Icon name="again" />
-                Reset practice progress
-              </button>
+                {tr("Reset practice progress")}</button>
               <button className="o-btn o-btn-d" type="button" onClick={() => setSheet("delete")} style={{ justifyContent: "flex-start" }} data-testid="delete-all">
                 <Icon name="trash" />
-                Delete all data
-              </button>
+                {tr("Delete all data")}</button>
               {extra.reports.length > 0 && <p className="o-meta">{extra.reports.length} saved answer report{extra.reports.length === 1 ? "" : "s"} are included in the export.</p>}
             </section>
             <section className="o-proto">
-              <div className="o-meta">Demo data</div>
+              <div className="o-meta">{tr("Demo data")}</div>
               <p className="o-help">Load a fictional returning learner to explore the app. Replaces practice progress; labeled Demo until cleared.</p>
               <div className="o-actions-2">
                 <button className="o-btn o-btn-n" type="button" onClick={clearDemo} disabled={busy || !extra.demo}>
-                  Clear demo
-                </button>
+                  {tr("Clear demo")}</button>
                 <button className="o-btn o-btn-n" type="button" onClick={loadDemo} disabled={busy} data-testid="load-demo">
-                  Returning learner
-                </button>
+                  {tr("Returning learner")}</button>
               </div>
-              <p className="o-meta">Fictional data.</p>
+              <p className="o-meta">{tr("Fictional data.")}</p>
             </section>
             <section className="o-card" style={{ gap: ".375em" }}>
-              <h2 className="o-h2">Content and review</h2>
+              <h2 className="o-h2">{tr("Content and review")}</h2>
               {allPacks().map((pk) => (
                 <p key={pk.packId} className="o-meta">
                   {pk.title}: pack {pk.version}, retrieved {pk.source.retrievedAt.slice(0, 10)}. {pk.review.humanReviewed ? `Reviewed${pk.review.reviewedAt ? ` ${fmtDate(pk.review.reviewedAt)}` : ""}${pk.review.reviewerCredential ? ` by ${pk.review.reviewerCredential}` : ""}.` : "Machine-checked, not yet expert-reviewed."}
                 </p>
               ))}
               <p className="o-meta">Guide {guide.version}: {guide.review.humanReviewed ? `reviewed${guide.review.humanReviewedAt ? ` ${fmtDate(guide.review.humanReviewedAt)}` : ""}${guide.review.reviewerCredential ? ` by ${guide.review.reviewerCredential}` : ""}` : "draft, not expert-reviewed"}.</p>
-              <p className="o-meta">OathSteps is a private study tool. Not affiliated with USCIS. Not legal advice.</p>
+              <p className="o-meta">{tr("OathSteps is a private study tool. Not affiliated with USCIS. Not legal advice.")}</p>
               <p className="o-meta">
-                <Link href="/privacy">Privacy notice</Link> · <Link href="/terms">Terms of use</Link>
+                <Link href="/privacy">{tr("Privacy notice")}</Link> · <Link href="/terms">{tr("Terms of use")}</Link>
               </p>
             </section>
           </div>
@@ -335,7 +326,7 @@ export default function SettingsPage() {
       {sheet === "filing" && <FilingSheet profile={p} onClose={() => setSheet(null)} />}
       {sheet === "interview" && <MilestoneSheet slotKey="interview" journey={s.journey} filing={p.filingDate} today={s.today} initialStatus={iv.status === "none" ? "scheduled" : iv.status} onClose={() => setSheet(null)} />}
       {sheet === "export" && (
-        <Sheet title="Export my study data" onClose={() => setSheet(null)}>
+        <Sheet title={tr("Export my study data")} onClose={() => setSheet(null)}>
           <p>Settings, practice, journey dates and checklist. No audio.</p>
           <p className="o-meta">A JSON file is saved to your downloads.</p>
           <button className="o-btn o-btn-p o-btn-block" type="button" onClick={doExport} data-testid="confirm-export">
@@ -348,8 +339,7 @@ export default function SettingsPage() {
           <p>Clears practice and mocks. Journey and settings stay.</p>
           <div className="o-actions-2">
             <button className="o-btn o-btn-n" type="button" onClick={() => setSheet(null)}>
-              Cancel
-            </button>
+              {tr("Cancel")}</button>
             <button className="o-btn o-btn-d" type="button" onClick={doReset} data-testid="confirm-reset">
               Reset progress
             </button>
@@ -379,8 +369,7 @@ export default function SettingsPage() {
           </div>
           <div className="o-actions-2">
             <button className="o-btn o-btn-n" type="button" onClick={() => setSheet(null)}>
-              Cancel
-            </button>
+              {tr("Cancel")}</button>
             <button className="o-btn o-btn-d" type="button" onClick={doDelete} disabled={busy} data-testid="confirm-delete">
               Delete everything
             </button>

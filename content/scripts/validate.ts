@@ -61,6 +61,7 @@ for (const [packId, exp] of Object.entries(expectations)) {
     if (q.requiredCount > q.answers.length && !q.dynamic) fail(`${q.id}: requiredCount ${q.requiredCount} > answers ${q.answers.length}`);
     if (!q.section || !q.subsection) fail(`${q.id}: missing section labels`);
     if (!q.dynamic && q.answers.some((a) => /answers will vary|testupdates/i.test(a.text))) fail(`${q.id}: varying answer without dynamic rule`);
+    if (!q.dynamic && q.answers.some((a) => /please visit|\.gov\b/i.test(a.text))) fail(`${q.id}: a footnote is joined to an answer`);
   });
   const doc = sources.documents.find((d: { id: string }) => d.id === pack.source.id);
   if (!doc || doc.sha256 !== pack.source.sha256) fail(`${packId}: pack source hash does not match SOURCES.json`);

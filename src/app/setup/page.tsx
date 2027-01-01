@@ -1,9 +1,11 @@
 "use client";
+import { BanglaPreviewNotice, useI18n } from "@/i18n/LanguageProvider";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { todayDateOnly } from "@/domain/dates";
-import { fmtDate, validateFiling, validateInterviewDate } from "@/domain/validation";
-import { LOCALES } from "@/i18n";
+import { validateFiling } from "@/domain/validation";
+import { studyDate, interviewError } from "@/i18n/format";
+import { offeredLocales } from "@/i18n";
 import { requestPersistentStorage } from "@/lib/install";
 import { routeFor } from "@/lib/path";
 import { getJourney, getProfile, setChecklist, setJourneySlot, saveProfile } from "@/lib/store/repo";
@@ -19,10 +21,11 @@ const LANGS = [
   { v: "zh", l: "中文", note: "Chinese · not yet available" },
   { v: "vi", l: "Tiếng Việt", note: "Vietnamese · not yet available" },
   { v: "tl", l: "Tagalog", note: "not yet available" },
-  { v: "bn", l: "বাংলা", note: "Bengali · not yet available" },
+  { v: "bn", l: "বাংলা", note: "Bangla · preview" },
 ];
 
 export default function SetupPage() {
+  const { tr, language } = useI18n();
   const router = useRouter();
   const { toast } = useToast();
   const { data } = useData(async () => ({ profile: await getProfile(), journey: await getJourney() }), [], { live: false });
@@ -39,7 +42,7 @@ export default function SetupPage() {
   const st = state ?? profile.state ?? "";
   const ivDate = interview || journey.interview.date || "";
   const routePreview = routeFor({ filingDate: !f.unsure && !validateFiling(f, today) ? f.date : null, filingDateUnknown: f.unsure, specialConsideration: f.s6520 });
-  const availableLangs = new Set(LOCALES.filter((l) => l.review).map((l) => l.code));
+  const availableLangs = new Set(offeredLocales({ includePreviews: true }).map((entry) => entry.code));
 
   const next = async () => {
     if (step === 2) {
@@ -49,7 +52,7 @@ export default function SetupPage() {
       return;
     }
     if (step === 3) {
-      const err = validateInterviewDate(ivDate, f.unsure ? null : f.date);
+      const err = interviewError(ivDate, f.unsure ? null : f.date, language);
       if (err) return setIvErr(err);
       setStep(4);
       return;
@@ -60,7 +63,7 @@ export default function SetupPage() {
       void requestPersistentStorage();
       if (ivDate) await setJourneySlot("interview", { status: ivDate >= today ? "scheduled" : "attended", date: ivDate });
       if (!f.unsure && f.date) await setChecklist({ itemId: "path", completedAt: new Date().toISOString(), remind: false });
-      toast("You’re set. Your study path is saved on this device.");
+      toast(tr("You’re set. Your study path is saved on this device."));
       router.push("/");
       return;
     }
@@ -70,20 +73,20 @@ export default function SetupPage() {
   const skip = () => (step === 3 ? (setInterview(""), setIvErr(""), setStep(4)) : setStep(step + 1));
 
   const summary = [
-    { k: "Study language", v: "English", edit: () => setStep(1), aria: "Change study language" },
-    { k: "Civics test", v: routePreview.key === "none" ? "Not chosen yet" : `${routePreview.name}${f.date && !f.unsure ? ` · filed ${fmtDate(f.date)}` : ""}`, edit: () => setStep(2), aria: "Change filing date and test" },
-    { k: "State or territory", v: st ? (US_STATES.find((s) => s.code === st)?.name ?? st) : "Not added", edit: () => setStep(3), aria: "Change state" },
-    { k: "Interview date", v: ivDate ? fmtDate(ivDate) : "Not added", edit: () => setStep(3), aria: "Change interview date" },
+    { k: tr("Study language"), v: language === "bn" ? "বাংলা · প্রিভিউ" : "English", edit: () => setStep(1), aria: tr("Change study language") },
+    { k: tr("Civics test"), v: routePreview.key === "none" ? tr("Not chosen yet") : `${tr(routePreview.name)}${f.date && !f.unsure ? ` · ${language === "bn" ? tr("Filed {date}", { date: studyDate(f.date, language) }) : `filed ${studyDate(f.date, language)}`}` : ""}`, edit: () => setStep(2), aria: tr("Change filing date and test") },
+    { k: tr("State or territory"), v: st ? (US_STATES.find((s) => s.code === st)?.name ?? st) : tr("Not added"), edit: () => setStep(3), aria: tr("Change state") },
+    { k: tr("Interview date"), v: ivDate ? studyDate(ivDate, language) : tr("Not added"), edit: () => setStep(3), aria: tr("Change interview date") },
   ];
 
   return (
     <div className="o-shell">
       <header className="o-top">
-        <button className="o-iconbtn" type="button" onClick={back} aria-label="Back">
+        <button className="o-iconbtn" type="button" onClick={back} aria-label={tr("Back")}>
           <Icon name="back" />
         </button>
         <div className="o-grow o-stack-xs" style={{ paddingRight: ".5em" }}>
-          <span className="o-meta">Set up · step {step} of 5</span>
+          <span className="o-meta">{tr("Set up · step {step} of 5", { step })}</span>
           <Steps count={5} current={step - 1} full />
         </div>
       </header>
@@ -91,15 +94,15 @@ export default function SetupPage() {
         <div className="o-page o-narrow">
           {step === 1 && (
             <div className="o-stack">
-              <h1 className="o-h1">Which language helps you study?</h1>
-              <p className="o-help">Questions stay in English, like the interview. Help uses your language.</p>
+              <h1 className="o-h1">{tr("Which language helps you study?")}</h1>
+              <p className="o-help">{tr("Questions stay in English, like the interview. Help uses your language.")}</p>
               <fieldset style={{ border: 0, margin: 0, padding: 0 }} className="o-stack-s">
-                <legend className="o-label">Study language</legend>
+                <legend className="o-label">{tr("Study language")}</legend>
                 {LANGS.map((o) => {
                   const available = availableLangs.has(o.v);
                   return (
-                    <label key={o.v} className={`o-opt ${o.v === "en" ? "o-opt-on" : ""} ${available ? "" : "o-opt-off"}`}>
-                      <input type="radio" name="setup-lang" value={o.v} checked={o.v === "en"} disabled={!available} readOnly />
+                    <label key={o.v} className={`o-opt ${o.v === language ? "o-opt-on" : ""} ${available ? "" : "o-opt-off"}`}>
+                      <input type="radio" name="setup-lang" value={o.v} checked={o.v === language} disabled={!available} onChange={() => void saveProfile({ studyLanguage: o.v === "bn" ? "bn" : "en" })} />
                       <span className="o-grow">
                         <span className="o-strong">{o.l}</span> <span className="o-meta">{o.note}</span>
                       </span>
@@ -107,68 +110,64 @@ export default function SetupPage() {
                   );
                 })}
               </fieldset>
-              <p className="o-meta">Help is in English only until a reviewed translation is ready.</p>
+              <BanglaPreviewNotice />
             </div>
           )}
 
           {step === 2 && (
             <div className="o-stack">
-              <h1 className="o-h1">When did you file Form N-400?</h1>
-              <p className="o-help">It decides your civics test. It’s on your receipt notice (I-797C).</p>
+              <h1 className="o-h1">{tr("When did you file Form N-400?")}</h1>
+              <p className="o-help">{tr("It decides your civics test. It’s on your receipt notice (I-797C).")}</p>
               <div>
                 <label className="o-label" htmlFor="fd-date">
-                  Filing date
-                </label>
+                  {tr("Filing date")}</label>
                 <input id="fd-date" className="o-input" type="date" value={f.date} max={today} disabled={f.unsure} aria-invalid={f.error ? "true" : "false"} aria-describedby="fd-err fd-help" onChange={(e) => setFd({ ...f, date: e.target.value, error: e.target.value && (e.target.value > today || e.target.value.length !== 10) ? validateFiling({ date: e.target.value, unsure: false }, today) : "" })} />
                 <div id="fd-help" className="o-meta" style={{ marginTop: ".375em" }}>
-                  Month, day and year.
-                </div>
-                {f.error && <ErrorLine id="fd-err">{f.error}</ErrorLine>}
+                  {tr("Month, day and year.")}</div>
+                {f.error && <ErrorLine id="fd-err">{tr(f.error)}</ErrorLine>}
               </div>
               <label className="o-check">
                 <input type="checkbox" checked={f.unsure} onChange={() => setFd({ ...f, unsure: !f.unsure, error: "" })} />
                 <span>
-                  <span className="o-strong">I’m not sure</span>
+                  <span className="o-strong">{tr("I’m not sure")}</span>
                 </span>
               </label>
               {routePreview.key !== "none" && (
                 <div className="o-card o-card-guide" aria-live="polite" data-testid="route-card">
-                  <div className="o-meta">Your study path</div>
-                  <div className="o-h2">{routePreview.name}</div>
+                  <div className="o-meta">{tr("Your study path")}</div>
+                  <div className="o-h2">{tr(routePreview.name)}</div>
                   <ul className="o-stack-xs">
                     {routePreview.lines.map((l) => (
                       <li key={l} className="o-row">
                         <Icon name="check" small />
-                        {l}
+                        {tr(l)}
                       </li>
                     ))}
                   </ul>
-                  <div className="o-help">{routePreview.reason}</div>
+                  <div className="o-help">{tr(routePreview.reason)}</div>
                 </div>
               )}
               {f.unsure && (
                 <div className="o-card o-card-amber" aria-live="polite" data-testid="route-none">
                   <div className="o-row o-strong" style={{ color: "var(--am)" }}>
                     <Icon name="flag" />
-                    Test version not chosen yet
-                  </div>
-                  <div>Before Oct 20, 2025: 2008 test. On or after: 2025 test.</div>
+                    {tr("Test version not chosen yet")}</div>
+                  <div>{tr("Before Oct 20, 2025: 2008 test. On or after: 2025 test.")}</div>
                 </div>
               )}
-              <p className="o-meta">Rules checked Oct 5, 2026. Confirm before your interview.</p>
+              <p className="o-meta">{tr("Rules checked Oct 5, 2026. Confirm before your interview.")}</p>
             </div>
           )}
 
           {step === 3 && (
             <div className="o-stack">
-              <h1 className="o-h1">Where you live and your interview</h1>
-              <p className="o-help">Both optional.</p>
+              <h1 className="o-h1">{tr("Where you live and your interview")}</h1>
+              <p className="o-help">{tr("Both optional.")}</p>
               <div>
                 <label className="o-label" htmlFor="su-state">
-                  State or territory (optional)
-                </label>
+                  {tr("State or territory (optional)")}</label>
                 <select id="su-state" className="o-input" value={st} onChange={(e) => setState(e.target.value)}>
-                  <option value="">Choose one (optional)</option>
+                  <option value="">{tr("Choose one (optional)")}</option>
                   {US_STATES.map((s) => (
                     <option key={s.code} value={s.code}>
                       {s.name}
@@ -178,33 +177,31 @@ export default function SetupPage() {
               </div>
               <div>
                 <label className="o-label" htmlFor="su-int">
-                  Interview date (optional)
-                </label>
+                  {tr("Interview date (optional)")}</label>
                 <input id="su-int" className="o-input" type="date" value={ivDate} aria-invalid={ivErr ? "true" : "false"} aria-describedby="su-int-err" onChange={(e) => (setInterview(e.target.value), setIvErr(""))} />
                 {ivErr && <ErrorLine id="su-int-err">{ivErr}</ErrorLine>}
                 <div className="o-meta" style={{ marginTop: ".375em" }}>
-                  From your interview notice.
-                </div>
+                  {tr("From your interview notice.")}</div>
               </div>
             </div>
           )}
 
           {step === 4 && (
             <div className="o-stack">
-              <h1 className="o-h1">Exceptions and special consideration</h1>
-              <p className="o-help">OathSteps can’t decide if these apply to you.</p>
+              <h1 className="o-h1">{tr("Exceptions and special consideration")}</h1>
+              <p className="o-help">{tr("OathSteps can’t decide if these apply to you.")}</p>
               <div className="o-card">
-                <div className="o-h2">65/20 special consideration</div>
-                <div>65+ and a resident 20+ years when you filed: 20 questions, 10 asked, 6 to pass.</div>
+                <div className="o-h2">{tr("65/20 special consideration")}</div>
+                <div>{tr("65+ and a resident 20+ years when you filed: 20 questions, 10 asked, 6 to pass.")}</div>
                 <label className="o-check">
                   <input type="checkbox" checked={f.s6520} onChange={() => setFd({ ...f, s6520: !f.s6520 })} />
-                  <span>Use the 65/20 format (my choice)</span>
+                  <span>{tr("Use the 65/20 format (my choice)")}</span>
                 </label>
                 <ExtLink href="https://www.ecfr.gov/current/title-8/chapter-I/subchapter-C/part-312">8 CFR Part 312: educational requirements</ExtLink>
               </div>
               <div className="o-card">
-                <div className="o-h2">English exceptions</div>
-                <div>50/20 or 55/15: no English test, civics still required. Disability: Form N-648.</div>
+                <div className="o-h2">{tr("English exceptions")}</div>
+                <div>{tr("50/20 or 55/15: no English test, civics still required. Disability: Form N-648.")}</div>
                 <ExtLink href="https://www.uscis.gov/sites/default/files/document/fact-sheets/FactSheet_N-648_MedCertForDisabilityExceptions.pdf">USCIS: Form N-648 fact sheet (PDF)</ExtLink>
               </div>
             </div>
@@ -212,38 +209,36 @@ export default function SetupPage() {
 
           {step === 5 && (
             <div className="o-stack">
-              <h1 className="o-h1">Check your study path</h1>
-              <p className="o-help">Change anything that looks wrong.</p>
+              <h1 className="o-h1">{tr("Check your study path")}</h1>
+              <p className="o-help">{tr("Change anything that looks wrong.")}</p>
               <div className="o-card" style={{ gap: 0 }}>
                 {summary.map((r) => (
-                  <div key={r.k} className="o-li">
+                  <div key={tr(r.k)} className="o-li">
                     <div className="o-grow">
-                      <div className="o-meta">{r.k}</div>
-                      <div className="o-strong">{r.v}</div>
+                      <div className="o-meta">{tr(r.k)}</div>
+                      <div className="o-strong">{tr(r.v)}</div>
                     </div>
-                    <button className="o-btn o-btn-g" type="button" onClick={r.edit} aria-label={r.aria}>
-                      Change
-                    </button>
+                    <button className="o-btn o-btn-g" type="button" onClick={r.edit} aria-label={tr(r.aria)}>
+                      {tr("Change")}</button>
                   </div>
                 ))}
               </div>
               {routePreview.key === "none" && (
                 <div className="o-card o-card-amber">
-                  <div>Add your filing date later in Settings.</div>
+                  <div>{tr("Add your filing date later in Settings.")}</div>
                 </div>
               )}
-              <p className="o-meta">Saved on this device only.</p>
+              <p className="o-meta">{tr("Saved on this device only.")}</p>
             </div>
           )}
         </div>
         <div className="o-actions">
           <button className="o-btn o-btn-p o-btn-lg o-btn-block" type="button" onClick={next} disabled={saving} data-testid="setup-next">
-            {step === 5 ? "Start practicing" : "Continue"}
+            {step === 5 ? tr("Start practicing") : tr("Continue")}
           </button>
           {(step === 3 || step === 4) && (
             <button className="o-btn o-btn-g o-btn-block" type="button" onClick={skip}>
-              Skip for now
-            </button>
+              {tr("Skip for now")}</button>
           )}
         </div>
       </main>

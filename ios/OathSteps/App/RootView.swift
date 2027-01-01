@@ -36,6 +36,7 @@ struct RootView: View {
                 Task { _ = await model.push() }
             }
         }
+        .environment(\.locale, Locale(identifier: model.data.profile.studyLanguage == .bn ? "bn" : "en"))
     }
 
     private var colorScheme: ColorScheme? {
@@ -60,16 +61,17 @@ private struct TextSizeOverride: ViewModifier {
 }
 
 struct MainTabs: View {
+    @Environment(AppModel.self) private var model
     var body: some View {
         TabView {
             NavigationStack { TodayView().withDestinations() }
-                .tabItem { Label("Today", systemImage: "sun.max") }
+                .tabItem { Label(model.tr("Today"), systemImage: "sun.max") }
             NavigationStack { PracticeView().withDestinations() }
-                .tabItem { Label("Practice", systemImage: "rectangle.stack") }
+                .tabItem { Label(model.tr("Practice"), systemImage: "rectangle.stack") }
             NavigationStack { InterviewView().withDestinations() }
-                .tabItem { Label("Interview", systemImage: "bubble.left") }
+                .tabItem { Label(model.tr("Interview"), systemImage: "bubble.left") }
             NavigationStack { JourneyView().withDestinations() }
-                .tabItem { Label("Journey", systemImage: "stairs") }
+                .tabItem { Label(model.tr("Journey"), systemImage: "stairs") }
         }
     }
 }
@@ -82,7 +84,7 @@ struct ToastView: View {
             HStack(spacing: 12) {
                 Text(t.text).font(.subheadline).foregroundStyle(OS.bg).frame(maxWidth: .infinity, alignment: .leading)
                 if let undo = t.undo {
-                    Button("Undo") {
+                    Button(model.tr("Undo")) {
                         undo()
                         model.toast = nil
                     }
@@ -94,7 +96,7 @@ struct ToastView: View {
                 } label: {
                     Image(systemName: "xmark").foregroundStyle(OS.bg)
                 }
-                .accessibilityLabel("Dismiss")
+                .accessibilityLabel(model.tr("Dismiss"))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)

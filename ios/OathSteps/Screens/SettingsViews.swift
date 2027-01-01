@@ -24,13 +24,13 @@ struct SettingsView: View {
                 readingCard(p)
                 remindersCard(p)
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionHeader(title: "Your study path")
-                    row(label: "Civics test", value: route.short, sub: p.filingDate.map { "Filed \(fmtDate($0))" } ?? "No filing date", id: "settings-path") { sheet = .filing }
+                    SectionHeader(title: model.tr("Your study path"))
+                    row(label: model.tr("Civics test"), value: route.short, sub: p.filingDate.map { "Filed \(fmtDate($0))" } ?? model.tr("No filing date"), id: "settings-path") { sheet = .filing }
                     Divider()
-                    row(label: "Interview date (optional)", value: iv.date.isEmpty ? "Not added" : "\(fmtDate(iv.date)) · \(statusLabel(.interview, iv.status))", sub: nil, id: "settings-interview") { sheet = .interview }
+                    row(label: model.tr("Interview date (optional)"), value: iv.date.isEmpty ? model.tr("Not added") : "\(fmtDate(iv.date)) · \(statusLabel(.interview, iv.status))", sub: nil, id: "settings-interview") { sheet = .interview }
                     Divider()
-                    Picker("State or territory", selection: profileBinding(\.state)) {
-                        Text("Choose one (optional)").tag(String?.none)
+                    Picker(model.tr("State or territory"), selection: profileBinding(\.state)) {
+                        Text(model.tr("Choose one (optional)")).tag(String?.none)
                         ForEach(US_STATES) { Text($0.name).tag(Optional($0.code)) }
                     }
                     .tint(OS.tealStrong)
@@ -41,9 +41,9 @@ struct SettingsView: View {
                 demoCard
                 contentCard
             }
-            .navigationTitle("Settings")
+            .navigationTitle(model.tr("Settings"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("close-settings") } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(model.tr("Done")) { dismiss() }.accessibilityIdentifier("close-settings") } }
             .navigationDestination(for: String.self) { _ in AccountView() }
         }
         .tint(OS.teal)
@@ -61,15 +61,12 @@ struct SettingsView: View {
 
     private func readingCard(_ p: StudyProfile) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "Reading and listening")
-            VStack(alignment: .leading, spacing: 2) {
-                LabeledContent("Help language", value: "English").foregroundStyle(OS.ink)
-                Text("Other languages will be offered after a reviewed translation exists.").font(.meta).foregroundStyle(OS.muted)
-            }
-            segmented("Appearance", selection: profileBinding(\.theme), options: [(.system, "System"), (.light, "Light"), (.dark, "Dark")])
-            segmented("Text size", selection: profileBinding(\.textSize), options: [(.normal, "Default"), (.large, "Large"), (.xlarge, "Larger")])
-            segmented("Audio speed", selection: profileBinding(\.audioRate), options: [(0.8, "Slower"), (1.0, "Normal"), (1.2, "Faster")])
-            Toggle("Reduce motion", isOn: profileBinding(\.reduceMotion)).foregroundStyle(OS.ink)
+            SectionHeader(title: model.tr("Reading and listening"))
+            StudyLanguagePicker()
+            segmented(model.tr("Appearance"), selection: profileBinding(\.theme), options: [(.system, model.tr("System")), (.light, model.tr("Light")), (.dark, model.tr("Dark"))])
+            segmented(model.tr("Text size"), selection: profileBinding(\.textSize), options: [(.normal, model.tr("Default")), (.large, model.tr("Large")), (.xlarge, model.tr("Larger"))])
+            segmented(model.tr("Audio speed"), selection: profileBinding(\.audioRate), options: [(0.8, model.tr("Slower")), (1.0, model.tr("Normal")), (1.2, model.tr("Faster"))])
+            Toggle(model.tr("Reduce motion"), isOn: profileBinding(\.reduceMotion)).foregroundStyle(OS.ink)
         }
         .card()
     }
@@ -78,11 +75,11 @@ struct SettingsView: View {
         let r = p.reminders
         let minutes = model.data.device.studyReminderMinutes
         return VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Reminders")
-            Toggle("Study reminders", isOn: reminderBinding(\.study)).font(.body.weight(.semibold)).foregroundStyle(OS.ink).accessibilityIdentifier("rem-study")
+            SectionHeader(title: model.tr("Reminders"))
+            Toggle(model.tr("Study reminders"), isOn: reminderBinding(\.study)).font(.body.weight(.semibold)).foregroundStyle(OS.ink).accessibilityIdentifier("rem-study")
             if r.study {
                 VStack(alignment: .leading, spacing: 8) {
-                    Toggle("Daily practice", isOn: reminderBinding(\.daily)).toggleStyle(CheckToggle())
+                    Toggle(model.tr("Daily practice"), isOn: reminderBinding(\.daily)).toggleStyle(CheckToggle())
                     if r.daily {
                         Toggle("Daily notification", isOn: Binding(get: { minutes != nil }, set: { on in setStudyTime(on ? 18 * 60 : nil) }))
                             .foregroundStyle(OS.ink)
@@ -92,19 +89,19 @@ struct SettingsView: View {
                                 .foregroundStyle(OS.ink)
                         }
                     }
-                    Toggle("When reviews are due", isOn: reminderBinding(\.review)).toggleStyle(CheckToggle())
+                    Toggle(model.tr("When reviews are due"), isOn: reminderBinding(\.review)).toggleStyle(CheckToggle())
                     HStack {
-                        hourPicker("Quiet from", selection: reminderBinding(\.quietFrom))
-                        hourPicker("Quiet until", selection: reminderBinding(\.quietTo))
+                        hourPicker(model.tr("Quiet from"), selection: reminderBinding(\.quietFrom))
+                        hourPicker(model.tr("Quiet until"), selection: reminderBinding(\.quietTo))
                     }
-                    if r.quietFrom == r.quietTo { ErrorText(text: "Start and end can’t be the same time.") }
+                    if r.quietFrom == r.quietTo { ErrorText(text: model.tr("Start and end can’t be the same time.")) }
                 }
                 .padding(.leading, 4)
             }
             Divider()
             Toggle(isOn: reminderBinding(\.appointments)) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Appointment reminders").font(.body.weight(.semibold))
+                    Text(model.tr("Appointment reminders")).font(.body.weight(.semibold))
                     Text("7 days and 1 day before, and on the day").font(.meta).foregroundStyle(OS.muted)
                 }
             }
@@ -129,14 +126,14 @@ struct SettingsView: View {
         let acct = model.account
         let outbox = model.data.outboxSummary
         return VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Account and sync")
+            SectionHeader(title: model.tr("Account and sync"))
             if !acct.configured {
                 Text("Accounts are not available in this version. Everything works without one, on this device.").foregroundStyle(OS.muted)
             } else {
-                Text(acct.signedIn ? "Signed in\(acct.user.map { " as \($0.email)" } ?? ""). \(outbox.pending) change\(outbox.pending == 1 ? "" : "s") waiting to sync\(outbox.failed > 0 ? ", \(outbox.failed) failed" : "")." : "Optional. Keeps your progress across devices. Guest study is complete without one.")
+                Text(acct.signedIn ? "Signed in\(acct.user.map { " as \($0.email)" } ?? ""). \(outbox.pending) change\(outbox.pending == 1 ? "" : "s") waiting to sync\(outbox.failed > 0 ? ", \(outbox.failed) failed" : "")." : model.tr("Optional. Keeps your progress across devices. Guest study is complete without one."))
                     .foregroundStyle(OS.muted)
                 NavigationLink(value: "account") {
-                    Label(acct.signedIn ? "Manage account and sync" : "Create account or sign in", systemImage: "person.crop.circle")
+                    Label(acct.signedIn ? model.tr("Manage account and sync") : model.tr("Create account or sign in"), systemImage: "person.crop.circle")
                 }
                 .buttonStyle(.neutral)
                 .accessibilityIdentifier("open-account")
@@ -147,21 +144,21 @@ struct SettingsView: View {
 
     private var dataCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Your data")
+            SectionHeader(title: model.tr("Your data"))
             Text("Stays on this iPhone unless you sign in and choose to sync. iPhone backups can include it.").foregroundStyle(OS.muted)
             ShareLink(item: ExportFile(data: model.data), preview: SharePreview("OathSteps study data")) {
-                Label("Export my study data", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, alignment: .leading)
+                Label(model.tr("Export my study data"), systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.neutralFill)
             .accessibilityIdentifier("export-json")
             Text("Settings, practice, journey dates and checklist, as a JSON file. No audio.").font(.meta).foregroundStyle(OS.muted)
             Button { confirmReset = true } label: {
-                Label("Reset practice progress", systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity, alignment: .leading)
+                Label(model.tr("Reset practice progress"), systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.neutralFill)
             .accessibilityIdentifier("reset-practice")
             Button { sheet = .delete } label: {
-                Label("Delete all data", systemImage: "trash").frame(maxWidth: .infinity, alignment: .leading)
+                Label(model.tr("Delete all data"), systemImage: "trash").frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.danger)
             .accessibilityIdentifier("delete-all")
@@ -183,19 +180,19 @@ struct SettingsView: View {
 
     private var demoCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Demo data").font(.meta).foregroundStyle(OS.muted)
+            Text(model.tr("Demo data")).font(.meta).foregroundStyle(OS.muted)
             Text("Load a fictional returning learner to explore the app. Replaces practice progress; labeled Demo until cleared.").foregroundStyle(OS.ink)
             HStack {
-                Button("Clear demo") {
+                Button(model.tr("Clear demo")) {
                     model.clearDemo()
                     dismiss()
                 }
                 .buttonStyle(.neutralFill)
                 .disabled(!model.data.meta.illustrative)
                 .accessibilityIdentifier("clear-demo")
-                Button("Returning learner") { model.loadDemo() }.buttonStyle(.neutralFill).accessibilityIdentifier("settings-load-demo")
+                Button(model.tr("Returning learner")) { model.loadDemo() }.buttonStyle(.neutralFill).accessibilityIdentifier("settings-load-demo")
             }
-            Text("Fictional data.").font(.meta).foregroundStyle(OS.muted)
+            Text(model.tr("Fictional data.")).font(.meta).foregroundStyle(OS.muted)
         }
         .card(.neutral)
     }
@@ -203,15 +200,15 @@ struct SettingsView: View {
     private var contentCard: some View {
         let g = model.content.guide
         return VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Content and review")
+            SectionHeader(title: model.tr("Content and review"))
             ForEach(model.content.allPacks, id: \.packId) { pk in
                 Text("\(pk.title): pack \(pk.version), retrieved \(String(pk.source.retrievedAt.prefix(10))). \(packReview(pk.review))")
             }
             Text("Guide \(g.version): \(g.review.humanReviewed ? "r" + reviewedBy(g.review.humanReviewedAt, g.review.reviewerCredential).dropFirst() : "draft, not expert-reviewed").")
-            Text("OathSteps is a private study tool. Not affiliated with USCIS. Not legal advice.")
+            Text(model.tr("OathSteps is a private study tool. Not affiliated with USCIS. Not legal advice."))
             HStack(spacing: 16) {
-                ExternalLink(title: "Privacy notice", url: AppConfig.privacyURL)
-                ExternalLink(title: "Terms of use", url: AppConfig.termsURL)
+                ExternalLink(title: model.tr("Privacy notice"), url: AppConfig.privacyURL)
+                ExternalLink(title: model.tr("Terms of use"), url: AppConfig.termsURL)
             }
         }
         .font(.meta)
@@ -240,15 +237,15 @@ struct SettingsView: View {
                 if let sub { Text(sub).font(.meta).foregroundStyle(OS.muted) }
             }
             Spacer()
-            Button("Change", action: change).buttonStyle(.ghost).accessibilityLabel("Change \(label)")
+            Button(model.tr("Change"), action: change).buttonStyle(.ghost).accessibilityLabel("Change \(label)")
         }
     }
 
     private func segmented<V: Hashable>(_ title: String, selection: Binding<V>, options: [(V, String)]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
+            Text(model.tr(title)).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
             Picker(title, selection: selection) {
-                ForEach(options, id: \.0) { Text($0.1).tag($0.0) }
+                ForEach(options, id: \.0) { Text(model.tr($0.1)).tag($0.0) }
             }
             .pickerStyle(.segmented)
         }
@@ -256,7 +253,7 @@ struct SettingsView: View {
 
     private func hourPicker(_ title: String, selection: Binding<Int>) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.meta).foregroundStyle(OS.muted)
+            Text(model.tr(title)).font(.meta).foregroundStyle(OS.muted)
             Picker(title, selection: selection) {
                 ForEach(0..<24, id: \.self) { h in Text("\(h % 12 == 0 ? 12 : h % 12):00 \(h < 12 ? "AM" : "PM")").tag(h) }
             }
@@ -425,7 +422,7 @@ struct AccountView: View {
             Text("We store your email, name, a password hash, your sign-in sessions and the study records you choose to sync.").font(.meta).foregroundStyle(OS.muted)
             HStack(spacing: 16) {
                 ExternalLink(title: "Terms", url: AppConfig.termsURL)
-                ExternalLink(title: "Privacy notice", url: AppConfig.privacyURL)
+                ExternalLink(title: model.tr("Privacy notice"), url: AppConfig.privacyURL)
             }
         }
         .card()

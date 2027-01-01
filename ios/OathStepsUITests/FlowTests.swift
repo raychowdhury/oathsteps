@@ -54,6 +54,45 @@ extension FlowTests {
         wait("start-today")
     }
 
+    func testBanglaPreviewPersistsAndKeepsOfficialQuestionsInEnglish() {
+        launch()
+        tap("language-bn")
+        XCTAssertTrue(wait("bangla-preview").exists)
+        tap("start-setup")
+        XCTAssertTrue(text("কোন ভাষায় পড়তে").waitForExistence(timeout: 5))
+        tap("setup-next")
+        tap("আবেদন জমা দেওয়ার তারিখ")
+        tap("date-done")
+        tap("setup-next")
+        tap("setup-next")
+        tap("setup-next")
+        tap("setup-next")
+        wait("start-today")
+        snap("bangla-today")
+        tap("start-bangla")
+        XCTAssertTrue(wait("q-text").label.contains("What is the form of government"))
+        XCTAssertFalse(el("answer-card").exists)
+        tap("show-bangla")
+        XCTAssertTrue(wait("bangla-question").label.contains("যুক্তরাষ্ট্রের সরকারব্যবস্থার ধরন"))
+        XCTAssertFalse(el("answer-card").exists)
+        tap("reveal")
+        wait("bangla-answers")
+        snap("bangla-practice")
+        tap("grade-got")
+        XCTAssertTrue(wait("q-text").label.contains("supreme law"))
+        XCTAssertFalse(el("bangla-question").exists)
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        wait("start-today")
+        tap("open-settings")
+        tap("language-en")
+        XCTAssertTrue(text("Reading and listening").waitForExistence(timeout: 5))
+        tap("close-settings")
+        tap("open-settings")
+        XCTAssertTrue(text("Reading and listening").exists)
+    }
+
     func testOnboardingChoosesTheTestFromTheFilingDate() {
         launch()
         snap("welcome")
@@ -72,6 +111,33 @@ extension FlowTests {
         snap("practice-card-revealed")
         tap("grade-got")
         XCTAssertTrue(wait("q-position").label.hasPrefix("Question 2 of"))
+    }
+
+    /// State questions point to the learner's state; national offices say the answer can change.
+    func testChangingAnswersSayWhatTheyDependOn() {
+        launch()
+        onboard()
+        tab("Practice")
+        let topic = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "System of Government")).firstMatch
+        for _ in 0..<4 where !topic.isHittable { app.swipeUp() }
+        topic.tap()
+        var sawState = false
+        for _ in 0..<25 {
+            tap("reveal")
+            wait("answer-card")
+            if text("Answer depends on where you live").exists {
+                XCTAssertFalse(text("This answer can change").exists)
+                sawState = true
+            } else if text("This answer can change").exists {
+                XCTAssertTrue(wait("q-text").label.contains("Speaker of the House"))
+                XCTAssertTrue(wait("dynamic-status").label.hasPrefix("The answer is the same in every state"))
+                snap("national-office-card")
+                XCTAssertTrue(sawState)
+                return
+            }
+            tap("grade-got")
+        }
+        XCTFail("no national office question appeared")
     }
 
     func testSampleWalkthroughStopsAtFourCorrect() {

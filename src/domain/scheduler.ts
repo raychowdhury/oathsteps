@@ -32,7 +32,7 @@ export function applyAttempt(state: ReviewState, attempt: PracticeAttempt, timeZ
   let box = state.box;
   let dueOn: DateOnly;
   const unpromptedCorrectAt = state.unpromptedCorrectAt.slice();
-  if (attempt.outcome === "correct" && attempt.method === "self-unprompted" && !attempt.prompted) {
+  if (attempt.outcome === "correct" && attempt.method === "self-unprompted" && !attempt.prompted && !attempt.translationShown) {
     box = Math.min(MAX_BOX, box + 1);
     dueOn = addDays(today, INTERVAL_DAYS[box]);
     unpromptedCorrectAt.push(attempt.at);

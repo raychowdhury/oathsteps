@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/i18n/LanguageProvider";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./icons";
 
@@ -18,6 +19,7 @@ export function useToast(): ToastApi {
 
 /** Toasts live at the app root (inside .o-app, which is position: relative). 7 s, with optional Undo. */
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { tr } = useI18n();
   const [t, setT] = useState<ToastState | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toast = useCallback((text: string, undo?: () => void) => {
@@ -35,7 +37,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {t && (
         <div className="o-toast" role="status">
-          <span className="o-grow">{t.text}</span>
+          <span className="o-grow">{tr(t.text)}</span>
           {t.undo && (
             <button
               className="o-btn o-btn-g"
@@ -45,10 +47,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 setT(null);
               }}
             >
-              Undo
-            </button>
+              {tr("Undo")}</button>
           )}
-          <button className="o-iconbtn" type="button" onClick={() => setT(null)} aria-label="Dismiss" style={{ color: "inherit" }}>
+          <button className="o-iconbtn" type="button" onClick={() => setT(null)} aria-label={tr("Dismiss")} style={{ color: "inherit" }}>
             <Icon name="close" />
           </button>
         </div>
@@ -59,6 +60,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 /** Bottom sheet on phones, centered dialog on wide screens. Escape closes; focus moves inside. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const { tr } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const first = ref.current?.querySelector<HTMLElement>("input, select, textarea, [data-os-focus]");
@@ -74,9 +76,9 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <div className="o-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" ref={ref}>
         <div className="o-row-between">
           <h2 id="sheet-title" className="o-h2">
-            {title}
+            {tr(title)}
           </h2>
-          <button className="o-iconbtn" type="button" onClick={onClose} aria-label="Close" data-os-focus="1">
+          <button className="o-iconbtn" type="button" onClick={onClose} aria-label={tr("Close")} data-os-focus="1">
             <Icon name="close" />
           </button>
         </div>

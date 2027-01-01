@@ -41,7 +41,7 @@ Mobile-first installable web app (PWA) that helps adults prepare for the U.S. na
 - Filing date selects the bank: before 2025-10-20 → 2008 test (100 Q, up to 10 asked, 6 to pass); on/after → 2025 test (128 Q, up to 20 asked, 12 to pass, stop at 12 correct or 9 incorrect). 65/20 → designated 20, 10 asked, 6 to pass. Unknown stays unknown: Today and Practice say the version is not set and that practice uses the 2025 list until a filing date is added; the full-format mock needs a set version.
 - Never: fabricate officeholder answers, show pass probabilities or readiness percentages, decide eligibility, collect SSN/A-number/USCIS password/identity documents/full N-400, promise background notifications, present unconfigured integrations as working.
 - Hinted or multiple-choice recognition never counts as independent oral recall. Attempts record `method` and `prompted`.
-- English is the only shipped language; no language selector until a reviewed translation exists.
+- English is the default source language. The owner authorized an explicitly labeled Bangla preview on 2026-12-02. Keep its bilingual-review status honest; do not present the preview as a fully reviewed language. See `docs/BANGLA.md` for scope and remaining phases.
 - Content is machine-checked, not human-reviewed; the UI says so.
 
 ## Completion criteria

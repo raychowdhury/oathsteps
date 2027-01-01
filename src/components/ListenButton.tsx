@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/i18n/LanguageProvider";
 import { useSyncExternalStore } from "react";
 import { playingText, speak, speechStatus, stopSpeaking, subscribePlaying, type SpeechStatus } from "@/lib/speech";
 import { Icon } from "./icons";
@@ -14,6 +15,7 @@ const serverPlaying = () => null;
 
 /** "Listen" button from the design: secondary button with the speaker icon; "Playing…" while active. */
 export function ListenButton({ text, rate = 1, label = "Listen", ghost = false, ariaLabel, iconOnly = false, style }: { text: string; rate?: number; label?: string; ghost?: boolean; ariaLabel?: string; iconOnly?: boolean; style?: React.CSSProperties }) {
+  const { tr, language } = useI18n();
   const { toast } = useToast();
   const status = useSyncExternalStore(subscribeVoices, speechStatus, serverStatus);
   const playing = useSyncExternalStore(subscribePlaying, playingText, serverPlaying);
@@ -27,7 +29,7 @@ export function ListenButton({ text, rate = 1, label = "Listen", ghost = false, 
   return (
     <button className={`o-btn ${ghost ? "o-btn-g" : "o-btn-s"}`} type="button" onClick={onClick} aria-label={ariaLabel ?? (iconOnly ? `Listen: ${text}` : undefined)} aria-pressed={isPlaying} style={style}>
       <Icon name="listen" />
-      {!iconOnly && (isPlaying ? "Playing…" : label)}
+      {!iconOnly && (isPlaying ? tr("Playing…") : tr(language === "bn" && label === "Listen" ? "Listen in English" : label))}
     </button>
   );
 }

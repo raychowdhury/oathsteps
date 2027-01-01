@@ -1,26 +1,35 @@
 {
-  "recordedAt": "2026-10-06T03:05:51.566Z",
-  "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
-  "workingTreeDirty": false,
+  "recordedAt": "2027-01-01T22:48:26.145Z",
+  "commit": "3e33dd3faff65ce301230db5ccfba2172d7250c8",
+  "workingTreeDirty": true,
   "node": "v24.11.0",
   "mode": "full",
   "ok": true,
   "results": [
     {
+      "id": "localization",
+      "status": "passed",
+      "required": true,
+      "exitCode": 0,
+      "durationMs": 27,
+      "command": "node scripts/localization.mjs --check",
+      "outputTail": ""
+    },
+    {
       "id": "content",
       "status": "passed",
       "required": true,
       "exitCode": 0,
-      "durationMs": 312,
+      "durationMs": 359,
       "command": "pnpm content:validate",
-      "outputTail": "\n> oathsteps@0.1.0 content:validate /Users/ray/Dev/OathSteps- US Citizenship Prep\n> tsx content/scripts/validate.ts\n\n{\n  \"ok\": true,\n  \"checkedAt\": \"2026-10-06T03:00:09.627Z\",\n  \"failures\": []\n}\n"
+      "outputTail": "\n> oathsteps@0.1.0 content:validate /Users/ray/Dev/OathSteps- US Citizenship Prep\n> tsx content/scripts/validate.ts\n\n{\n  \"ok\": true,\n  \"checkedAt\": \"2027-01-01T22:41:27.733Z\",\n  \"failures\": []\n}\n"
     },
     {
       "id": "typecheck",
       "status": "passed",
       "required": true,
       "exitCode": 0,
-      "durationMs": 1311,
+      "durationMs": 1618,
       "command": "pnpm typecheck",
       "outputTail": "\n> oathsteps@0.1.0 typecheck /Users/ray/Dev/OathSteps- US Citizenship Prep\n> next typegen && tsc --noEmit\n\nGenerating route types...\n✓ Types generated successfully\n"
     },
@@ -29,7 +38,7 @@
       "status": "passed",
       "required": true,
       "exitCode": 0,
-      "durationMs": 2807,
+      "durationMs": 2828,
       "command": "pnpm lint",
       "outputTail": "\n> oathsteps@0.1.0 lint /Users/ray/Dev/OathSteps- US Citizenship Prep\n> eslint .\n\n"
     },
@@ -38,45 +47,45 @@
       "status": "passed",
       "required": true,
       "exitCode": 0,
-      "durationMs": 1267,
+      "durationMs": 1199,
       "command": "pnpm test -- --run",
-      "outputTail": "\n> oathsteps@0.1.0 test /Users/ray/Dev/OathSteps- US Citizenship Prep\n> vitest run -- --run\n\n\n RUN  v5.0.3 /Users/ray/Dev/OathSteps- US Citizenship Prep\n\n\n Test Files  22 passed (22)\n      Tests  119 passed (119)\n   Start at  23:00:14\n   Duration  870ms (setup 67%, transform 17%, import 9%, tests 6%, worker 1%)\n\n\u001b[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `\"type\": \"module\"` in the closest package.json\nSet `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\u001b[39m\n"
+      "outputTail": "\n> oathsteps@0.1.0 test /Users/ray/Dev/OathSteps- US Citizenship Prep\n> vitest run -- --run\n\n\n RUN  v5.0.3 /Users/ray/Dev/OathSteps- US Citizenship Prep\n\n\n Test Files  23 passed (23)\n      Tests  126 passed (126)\n   Start at  17:41:32\n   Duration  817ms (setup 61%, transform 20%, tests 9%, import 9%, worker 1%)\n\n\u001b[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `\"type\": \"module\"` in the closest package.json\nSet `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\u001b[39m\n"
     },
     {
       "id": "build",
       "status": "passed",
       "required": true,
       "exitCode": 0,
-      "durationMs": 3879,
+      "durationMs": 3844,
       "command": "pnpm build",
-      "outputTail": "\n> oathsteps@0.1.0 build /Users/ray/Dev/OathSteps- US Citizenship Prep\n> next build\n\n▲ Next.js 16.3.8 (Turbopack)\n- Environments: .env\n✓ Running next.config.ts took 10ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 725ms\n  Running TypeScript ...\n  Finished TypeScript in 1005ms ...\n  Collecting page data using 9 workers ...\n  Generating static pages using 9 workers (0/23) ...\n  Generating static pages using 9 workers (5/23) \r\n  Generating static pages using 9 workers (11/23) \r\n  Generating static pages using 9 workers (17/23) \r\n✓ Generating static pages using 9 workers (23/23) in 174ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n├ ○ /account\n├ ○ /account/reset\n├ ƒ /api/account\n├ ƒ /api/auth/[...all]\n├ ƒ /api/health\n├ ƒ /api/sync\n├ ○ /interview\n├ ○ /interview/coach\n├ ○ /interview/instructions\n├ ○ /interview/n400\n├ ○ /interview/reading\n├ ○ /interview/voice\n├ ○ /interview/writing\n├ ○ /journey\n├ ○ /journey/guide\n├ ○ /manifest.webmanifest\n├ ○ /offline\n├ ○ /practice\n├ ○ /practice/mock\n├ ○ /practice/session\n├ ƒ /privacy\n├ ○ /readiness\n├ ○ /settings\n├ ○ /setup\n└ ƒ /terms\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand\n\n"
+      "outputTail": "\n> oathsteps@0.1.0 build /Users/ray/Dev/OathSteps- US Citizenship Prep\n> next build\n\n▲ Next.js 16.3.8 (Turbopack)\n- Environments: .env\n✓ Running next.config.ts took 10ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 706ms\n  Running TypeScript ...\n  Finished TypeScript in 920ms ...\n  Collecting page data using 9 workers ...\n  Generating static pages using 9 workers (0/23) ...\n  Generating static pages using 9 workers (5/23) \r\n  Generating static pages using 9 workers (11/23) \r\n  Generating static pages using 9 workers (17/23) \r\n✓ Generating static pages using 9 workers (23/23) in 163ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n├ ○ /account\n├ ○ /account/reset\n├ ƒ /api/account\n├ ƒ /api/auth/[...all]\n├ ƒ /api/health\n├ ƒ /api/sync\n├ ○ /interview\n├ ○ /interview/coach\n├ ○ /interview/instructions\n├ ○ /interview/n400\n├ ○ /interview/reading\n├ ○ /interview/voice\n├ ○ /interview/writing\n├ ○ /journey\n├ ○ /journey/guide\n├ ○ /manifest.webmanifest\n├ ○ /offline\n├ ○ /practice\n├ ○ /practice/mock\n├ ○ /practice/session\n├ ƒ /privacy\n├ ○ /readiness\n├ ○ /settings\n├ ○ /setup\n└ ƒ /terms\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand\n\n"
     },
     {
       "id": "e2e",
       "status": "passed",
       "required": true,
       "exitCode": 0,
-      "durationMs": 106193,
+      "durationMs": 107993,
       "command": "pnpm test:e2e",
-      "outputTail": "\n> oathsteps@0.1.0 test:e2e /Users/ray/Dev/OathSteps- US Citizenship Prep\n> playwright test\n\n\nRunning 35 tests using 1 worker\n···································\n  35 passed (1.8m)\n::notice title=🎭 Playwright Run Summary::  35 passed (1.8m)\n[WebServer] Loaded Prisma config from prisma.config.ts.\n[WebServer] \n[WebServer] Prisma schema loaded from prisma/schema.prisma.\n[WebServer] 2026-10-06T03:00:47.162Z WARN [Better Auth]: User not found\n[WebServer] 2026-10-06T03:00:48.001Z WARN [Better Auth]: Invalid password\n"
+      "outputTail": "\n> oathsteps@0.1.0 test:e2e /Users/ray/Dev/OathSteps- US Citizenship Prep\n> playwright test\n\n\nRunning 41 tests using 1 worker\n·········································\n  41 passed (1.8m)\n::notice title=🎭 Playwright Run Summary::  41 passed (1.8m)\n[WebServer] Loaded Prisma config from prisma.config.ts.\n[WebServer] \n[WebServer] Prisma schema loaded from prisma/schema.prisma.\n[WebServer] 2027-01-01T22:42:04.849Z WARN [Better Auth]: User not found\n[WebServer] 2027-01-01T22:42:05.927Z WARN [Better Auth]: Invalid password\n"
     },
     {
       "id": "ios-core",
       "status": "passed",
       "required": true,
       "exitCode": 0,
-      "durationMs": 1688,
+      "durationMs": 3279,
       "command": "swift test --package-path ios/OathStepsCore",
-      "outputTail": "Test shuffleAndSelection() passed after 0.009 seconds.\n✔ Test freshLearnerPlanAndDailyQuestions() passed after 0.009 seconds.\n✔ Test countsMissingAndExtraWords() passed after 0.009 seconds.\n✔ Test dueReviewsFirstOverflowDeferred() passed after 0.009 seconds.\n✔ Test firstTimeLearnerGetsNewQuestionsAndATask() passed after 0.009 seconds.\n✔ Test stopsEarlyWithAPassAt12Correct() passed after 0.009 seconds.\n✔ Test the20thAnswerDecides() passed after 0.009 seconds.\n✔ Test marksTheDifferingWordAndKeepsTheOriginalSpelling() passed after 0.009 seconds.\n✔ Test pausesAndResumesWithoutLosingAnswers() passed after 0.009 seconds.\n✔ Test validatesCalendarDatesStrictly() passed after 0.009 seconds.\n✔ Test matchesIgnoringCaseAndPunctuation() passed after 0.009 seconds.\n✔ Test deterministicAndExcludesUnscorable() passed after 0.009 seconds.\n✔ Test appliesThe6520FormatOnTopOfTheVersion() passed after 0.010 seconds.\n✔ Suite \"readiness\" passed after 0.010 seconds.\n✔ Suite \"validation\" passed after 0.010 seconds.\n✔ Suite \"test path routing\" passed after 0.010 seconds.\n✔ Suite \"notification schedule\" passed after 0.010 seconds.\n✔ Suite \"sample walkthrough: 5 asked, 4 to pass, stop at 3 wrong\" passed after 0.010 seconds.\n✔ Suite \"answers\" passed after 0.010 seconds.\n✔ Suite \"2008 and 65/20 mocks\" passed after 0.010 seconds.\n✔ Suite \"daily plan\" passed after 0.010 seconds.\n✔ Test mergesEventsFromAnotherDeviceAndRebuildsReviewStates() passed after 0.010 seconds.\n✔ Suite \"journey\" passed after 0.010 seconds.\n✔ Suite \"date-only values\" passed after 0.010 seconds.\n✔ Suite \"question selection\" passed after 0.010 seconds.\n✔ Test recordsAnAttemptOnceAndQueuesItForSync() passed after 0.001 seconds.\n✔ Suite \"2025 mock: 20 asked, 12 to pass, stop at 9 incorrect\" passed after 0.010 seconds.\n✔ Suite \"seeded randomness matches the web client\" passed after 0.010 seconds.\n✔ Suite \"writing comparison\" passed after 0.010 seconds.\n✔ Suite \"bundled content\" passed after 0.010 seconds.\n✔ Suite \"route wording\" passed after 0.011 seconds.\n✔ Suite \"account snapshot merge\" passed after 0.011 seconds.\n✔ Test outboxStatusAndSummary() passed after 0.001 seconds.\n✔ Test bookmarksToggleAndEveryChangeIsQueued() passed after 0.001 seconds.\n✔ Test exportsTheWebFormat() passed after 0.001 seconds.\n✔ Test keepsAttemptsInTimeOrder() passed after 0.001 seconds.\n✔ Test finishedMocksAreQueuedWithAStableId() passed after 0.001 seconds.\n✔ Test resetKeepsJourneyAndSettings() passed after 0.001 seconds.\n✔ Test persistsAndReloadsLosslessly() passed after 0.002 seconds.\n✔ Suite \"on-device store\" passed after 0.011 seconds.\n✔ Test demoLearnerMatchesTheWebStory() passed after 0.022 seconds.\n✔ Suite \"demo learner and Today\" passed after 0.022 seconds.\n✔ Test returnsACappedMostOverdueFirstCatchUp() passed after 0.026 seconds.\n✔ Suite \"review scheduler\" passed after 0.026 seconds.\n✔ Test run with 77 tests in 20 suites passed after 0.026 seconds.\nBuilding for debugging...\n[1 / 4] OathStepsCore\nBuild complete! (0.27 sec)\n"
+      "outputTail": " Test readsWebClientPayloads() passed after 0.006 seconds.\n✔ Test appliesThe6520Rules() passed after 0.006 seconds.\n✔ Test loadsTheOfficialBanksGuideAndEnglishMaterial() passed after 0.006 seconds.\n✔ Test doesNotAdvanceMasteryForHintedOrMultipleChoice() passed after 0.005 seconds.\n✔ Test appliesThe6520FormatOnTopOfTheVersion() passed after 0.006 seconds.\n✔ Test capsTheBoxAndUsesTheLearnersTimeZone() passed after 0.005 seconds.\n✔ Test mergesEventsFromAnotherDeviceAndRebuildsReviewStates() passed after 0.006 seconds.\n✔ Test buildsFourOptionsWithoutSameQuestionVariants() passed after 0.006 seconds.\n✔ Test ignoresADuplicateSubmit() passed after 0.005 seconds.\n✔ Test matchesLearnerTextAsAHint() passed after 0.005 seconds.\n✔ Test treatsTwoUnpromptedCorrectAnswers24hApartAsSecure() passed after 0.005 seconds.\n✔ Test demotesOnUncertainAndResetsOnIncorrect() passed after 0.005 seconds.\n✔ Test refusesDynamicQuestionsAndIsReproducible() passed after 0.006 seconds.\n✔ Test dueReviewsFirstOverflowDeferred() passed after 0.006 seconds.\n✔ Test greetingByHour() passed after 0.003 seconds.\n✔ Test multipleChoiceMatchesTheWebClientForTheSameSeed() passed after 0.005 seconds.\n✔ Suite \"2008 and 65/20 mocks\" passed after 0.006 seconds.\n✔ Test advancesOneBoxPerUnpromptedCorrectAnswer() passed after 0.005 seconds.\n✔ Suite \"question selection\" passed after 0.006 seconds.\n✔ Suite \"journey\" passed after 0.006 seconds.\n✔ Suite \"2025 mock: 20 asked, 12 to pass, stop at 9 incorrect\" passed after 0.006 seconds.\n✔ Suite \"writing comparison\" passed after 0.006 seconds.\n✔ Suite \"notification schedule\" passed after 0.006 seconds.\n✔ Suite \"seeded randomness matches the web client\" passed after 0.006 seconds.\n✔ Suite \"route wording\" passed after 0.006 seconds.\n✔ Suite \"date-only values\" passed after 0.006 seconds.\n✔ Suite \"test path routing\" passed after 0.006 seconds.\n✔ Suite \"sample walkthrough: 5 asked, 4 to pass, stop at 3 wrong\" passed after 0.006 seconds.\n✔ Suite \"study language compatibility\" passed after 0.006 seconds.\n✔ Suite \"on-device store\" passed after 0.006 seconds.\n✔ Suite \"validation\" passed after 0.006 seconds.\n✔ Suite \"readiness\" passed after 0.006 seconds.\n✔ Suite \"account snapshot merge\" passed after 0.006 seconds.\n✔ Suite \"bundled content\" passed after 0.007 seconds.\n✔ Suite \"daily plan\" passed after 0.006 seconds.\n✔ Test expandsOptionalParentheticalWords() passed after 0.005 seconds.\n✔ Test typedMatchingAcceptsExactContainedAndNearComplete() passed after 0.007 seconds.\n✔ Suite \"answers\" passed after 0.008 seconds.\n✔ Test freshLearnerPlanAndDailyQuestions() passed after 0.005 seconds.\n✔ Test demoLearnerMatchesTheWebStory() passed after 0.011 seconds.\n✔ Suite \"demo learner and Today\" passed after 0.015 seconds.\n✔ Test returnsACappedMostOverdueFirstCatchUp() passed after 0.020 seconds.\n✔ Suite \"review scheduler\" passed after 0.020 seconds.\n✔ Test run with 80 tests in 21 suites passed after 0.021 seconds.\nBuilding for debugging...\n[1 / 4]\nBuild complete! (0.47 sec)\n"
     },
     {
       "id": "ios-ui",
       "status": "passed",
       "required": true,
       "exitCode": 0,
-      "durationMs": 224757,
+      "durationMs": 297594,
       "command": "bash ios/test-ui.sh",
-      "outputTail": "1s Find the Target Application 'io.github.raychowdhury.oathsteps'\n    t =    35.19s Added attachment named 'dark-journey'\n    t =    35.19s Tap \"Today\" Button\n    t =    35.19s     Wait for io.github.raychowdhury.oathsteps to idle\n    t =    35.19s     Find the \"Today\" Button\n    t =    35.20s     Check for interrupting elements affecting \"sun.max\" Button\n    t =    35.22s     Synthesize event\n    t =    35.51s     Wait for io.github.raychowdhury.oathsteps to idle\n    t =    36.98s Tear Down\nTest Case '-[OathStepsUITests.FlowTests testTourInLightAndDark]' passed (37.283 seconds).\nTest Suite 'FlowTests' passed at 2026-10-05 23:05:41.217.\n\t Executed 6 tests, with 0 failures (0 unexpected) in 209.988 (209.993) seconds\nTest Suite 'OathStepsUITests.xctest' passed at 2026-10-05 23:05:41.218.\n\t Executed 6 tests, with 0 failures (0 unexpected) in 209.988 (209.993) seconds\nTest Suite 'All tests' passed at 2026-10-05 23:05:41.219.\n\t Executed 6 tests, with 0 failures (0 unexpected) in 209.988 (209.995) seconds\n\nTest session results, code coverage, and logs:\n\t/Users/ray/Dev/OathSteps- US Citizenship Prep/ios/build/ui.xcresult\n\n** TEST SUCCEEDED **\n\nTesting started\n2026-10-05 23:02:11.564 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2026-10-05 23:02:11.564 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: no debugger version\n2026-10-05 23:02:58.214 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2026-10-05 23:02:58.214 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: no debugger version\n2026-10-05 23:03:36.725 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2026-10-05 23:03:36.725 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: no debugger version\n2026-10-05 23:03:55.537 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2026-10-05 23:03:55.537 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: no debugger version\n2026-10-05 23:04:21.893 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2026-10-05 23:04:21.893 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: no debugger version\n2026-10-05 23:05:05.013 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2026-10-05 23:05:05.013 xcodebuild[84463:6679365] [MT] IDELaunchParametersSnapshot: no debugger version\n2026-10-05 23:05:51.103 xcodebuild[84463:6679365] [MT] IDETestOperationsObserverDebug: 222.691 elapsed -- Testing started completed.\n2026-10-05 23:05:51.103 xcodebuild[84463:6679365] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start\n2026-10-05 23:05:51.103 xcodebuild[84463:6679365] [MT] IDETestOperationsObserverDebug: 222.691 sec, +222.691 sec -- end\n"
+      "outputTail": "urInLightAndDark]' passed (37.594 seconds).\nTest Suite 'FlowTests' passed at 2027-01-01 17:48:09.938.\n\t Executed 8 tests, with 1 test skipped and 0 failures (0 unexpected) in 254.643 (254.651) seconds\nTest Suite 'OathStepsUITests.xctest' passed at 2027-01-01 17:48:09.940.\n\t Executed 8 tests, with 1 test skipped and 0 failures (0 unexpected) in 254.643 (254.652) seconds\nTest Suite 'All tests' passed at 2027-01-01 17:48:09.940.\n\t Executed 8 tests, with 1 test skipped and 0 failures (0 unexpected) in 254.643 (254.653) seconds\n\nTest session results, code coverage, and logs:\n\t/Users/ray/Dev/OathSteps- US Citizenship Prep/ios/build/ui.xcresult\n\n** TEST SUCCEEDED **\n\nTesting started\n2027-01-01 17:43:56.046 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2027-01-01 17:43:56.046 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: no debugger version\n2027-01-01 17:44:42.510 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2027-01-01 17:44:42.511 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: no debugger version\n2027-01-01 17:45:14.264 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2027-01-01 17:45:14.264 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: no debugger version\n2027-01-01 17:45:28.774 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2027-01-01 17:45:28.774 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: no debugger version\n2027-01-01 17:46:04.636 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2027-01-01 17:46:04.636 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: no debugger version\n2027-01-01 17:46:23.780 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2027-01-01 17:46:23.780 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: no debugger version\n2027-01-01 17:46:50.279 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2027-01-01 17:46:50.279 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: no debugger version\n2027-01-01 17:47:33.434 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL\n2027-01-01 17:47:33.434 xcodebuild[82455:2558569] [MT] IDELaunchParametersSnapshot: no debugger version\n2027-01-01 17:48:22.039 xcodebuild[82455:2558569] [MT] IDETestOperationsObserverDebug: 281.349 elapsed -- Testing started completed.\n2027-01-01 17:48:22.039 xcodebuild[82455:2558569] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start\n2027-01-01 17:48:22.039 xcodebuild[82455:2558569] [MT] IDETestOperationsObserverDebug: 281.349 sec, +281.349 sec -- end\n"
     }
   ]
 }

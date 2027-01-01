@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/i18n/LanguageProvider";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
@@ -44,6 +45,7 @@ export interface ScreenProps {
 
 /** The app shell from the design: top bar, tabs (bottom on phones, top on wide screens), scrolling main, sticky actions. */
 export function Screen({ title, tab, back, backLabel = "Back", showTabs = true, showSettings = true, demo = false, offlineText, children, actions }: ScreenProps) {
+  const { tr } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const online = useSyncExternalStore(subscribeOnline, isOnline, serverOnline);
@@ -55,11 +57,10 @@ export function Screen({ title, tab, back, backLabel = "Back", showTabs = true, 
   return (
     <div className="o-shell">
       <a href="#main" className="o-skip">
-        Skip to content
-      </a>
+        {tr("Skip to content")}</a>
       <header className="o-top">
         {back ? (
-          <button className="o-iconbtn" type="button" onClick={goBack} aria-label={backLabel}>
+          <button className="o-iconbtn" type="button" onClick={goBack} aria-label={tr(backLabel)}>
             <Icon name="back" />
           </button>
         ) : (
@@ -67,23 +68,23 @@ export function Screen({ title, tab, back, backLabel = "Back", showTabs = true, 
             <Icon name="logo" />
           </span>
         )}
-        <div className="o-grow o-brand">{title}</div>
-        {demo && <span className="o-tag o-tag-demo o-hide-xs">Demo</span>}
+        <div className="o-grow o-brand">{tr(title)}</div>
+        {demo && <span className="o-tag o-tag-demo o-hide-xs">{tr("Demo")}</span>}
         {showSettings && (
           <Link href="/settings" className="o-iconbtn" aria-current={pathname.startsWith("/settings") ? "page" : undefined}>
             <Icon name="person" />
-            <span>Settings</span>
+            <span>{tr("Settings")}</span>
           </Link>
         )}
       </header>
       {showTabs && (
-        <nav className="o-tabs" aria-label="Main">
+        <nav className="o-tabs" aria-label={tr("Main")}>
           {TABS.map((t) => (
             <Link key={t.key} href={t.href as never} className={`o-tab ${t.key === tab ? "o-tab-on" : ""}`} aria-current={t.key === tab ? "page" : undefined}>
               <span className="o-tab-ic">
                 <Icon name={t.icon} />
               </span>
-              {t.label}
+              {tr(t.label)}
             </Link>
           ))}
         </nav>
@@ -92,8 +93,8 @@ export function Screen({ title, tab, back, backLabel = "Back", showTabs = true, 
         <div className="o-banner" role="status">
           <Icon name="offline" style={{ color: "var(--am)" }} />
           <div className="o-grow">
-            <div className="o-strong">You’re offline</div>
-            <div>{offlineText ?? "Practice still works if you downloaded the content. Your progress is saved on this device."}</div>
+            <div className="o-strong">{tr("You’re offline")}</div>
+            <div>{tr(offlineText ?? "Practice still works if you downloaded the content. Your progress is saved on this device.")}</div>
           </div>
         </div>
       )}
@@ -116,9 +117,10 @@ export function Steps({ count, current, full = false }: { count: number; current
 }
 
 export function ExtLink({ href, children }: { href: string; children: ReactNode }) {
+  const { tr } = useI18n();
   return (
     <a href={href} target="_blank" rel="noopener noreferrer">
-      {children} <span className="o-meta">(opens in a new tab)</span>
+      {children} <span className="o-meta">{tr("(opens in a new tab)")}</span>
     </a>
   );
 }

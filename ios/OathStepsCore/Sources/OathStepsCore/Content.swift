@@ -18,6 +18,8 @@ public struct Question: Codable, Sendable, Equatable, Identifiable, Hashable {
     public var answers: [AnswerVariant]
     public var requiredCount: Int
     public var special: Bool
+    /// Official note about the question as a whole.
+    public var note: String?
     public var dynamic: DynamicRule?
 }
 

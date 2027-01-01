@@ -5,6 +5,8 @@ public typealias DateOnly = String
 /// ISO-8601 instant, e.g. 2026-01-10T15:00:00.000Z.
 public typealias Instant = String
 
+public enum StudyLanguage: String, Codable, Sendable, CaseIterable { case en, bn }
+
 public enum Bank: String, Codable, Sendable, CaseIterable, Hashable {
     case v2008 = "2008"
     case v2025 = "2025"
@@ -39,9 +41,12 @@ public struct PracticeAttempt: Codable, Sendable, Equatable, Identifiable {
     public var prompted: Bool
     public var context: PracticeContext
     public var mockId: String?
+    public var studyLanguage: StudyLanguage?
+    public var translationShown: Bool?
+    public var translationVersion: String?
     public var at: Instant
 
-    public init(id: String = newId(), questionId: String, bank: Bank, packVersion: String, outcome: Outcome, method: AssessmentMethod, prompted: Bool, context: PracticeContext, mockId: String? = nil, at: Instant) {
+    public init(id: String = newId(), questionId: String, bank: Bank, packVersion: String, outcome: Outcome, method: AssessmentMethod, prompted: Bool, context: PracticeContext, mockId: String? = nil, at: Instant, studyLanguage: StudyLanguage? = nil, translationShown: Bool? = nil, translationVersion: String? = nil) {
         self.id = id
         self.questionId = questionId
         self.bank = bank
@@ -51,6 +56,9 @@ public struct PracticeAttempt: Codable, Sendable, Equatable, Identifiable {
         self.prompted = prompted
         self.context = context
         self.mockId = mockId
+        self.studyLanguage = studyLanguage
+        self.translationShown = translationShown
+        self.translationVersion = translationVersion
         self.at = at
     }
 }
@@ -154,6 +162,7 @@ public enum PracticeMode: String, Codable, Sendable { case recall, choice }
 
 public struct StudyProfile: Codable, Sendable, Equatable {
     public var id: String = "local"
+    public var studyLanguage: StudyLanguage = .en
     public var filingDate: DateOnly?
     public var filingDateUnknown: Bool
     /// Learner says the 65/20 special consideration may apply. Not a determination.
@@ -199,6 +208,7 @@ public struct StudyProfile: Codable, Sendable, Equatable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = StudyProfile.fresh()
+        studyLanguage = (try? c.decodeIfPresent(StudyLanguage.self, forKey: .studyLanguage)) ?? .en
         filingDate = try c.decodeIfPresent(String.self, forKey: .filingDate)
         filingDateUnknown = try c.decodeIfPresent(Bool.self, forKey: .filingDateUnknown) ?? d.filingDateUnknown
         specialConsideration = try c.decodeIfPresent(Bool.self, forKey: .specialConsideration) ?? d.specialConsideration

@@ -19,7 +19,7 @@ export default defineConfig({
   use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure", video: "off" },
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"], defaultBrowserType: "chromium" } },
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } }, testMatch: /(onboarding|a11y)\.spec\.ts/ },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } }, testMatch: /(onboarding|a11y|bangla)\.spec\.ts/ },
   ],
   webServer: {
     command: `pnpm db:deploy && pnpm start -p ${PORT}`,

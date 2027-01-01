@@ -3,11 +3,12 @@ import SwiftUI
 
 /// Small pill: the study path tag, "Experimental", "Demo", topic names.
 struct Tag: View {
+    @Environment(AppModel.self) private var model
     enum Tone { case teal, amber, neutral, ok }
     let text: String
     var tone: Tone = .teal
     var body: some View {
-        Text(text)
+        Text(model.tr(text))
             .font(.footnote.weight(.semibold))
             .foregroundStyle(fg)
             .padding(.horizontal, 10)
@@ -34,9 +35,10 @@ struct StepsBar: View {
 
 /// Inline validation message, announced by VoiceOver.
 struct ErrorText: View {
+    @Environment(AppModel.self) private var model
     let text: String
     var body: some View {
-        Label(text, systemImage: "exclamationmark.circle")
+        Label(model.tr(text), systemImage: "exclamationmark.circle")
             .font(.footnote.weight(.medium))
             .foregroundStyle(OS.amber)
             .accessibilityElement(children: .combine)
@@ -60,6 +62,7 @@ struct IconTile: View {
 
 /// A tappable row inside a card: icon, title, subtitle, chevron.
 struct RowLabel: View {
+    @Environment(AppModel.self) private var model
     let icon: String
     let title: String
     var subtitle: String?
@@ -68,8 +71,8 @@ struct RowLabel: View {
         HStack(spacing: 12) {
             IconTile(systemImage: icon, tone: tone)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(OS.ink)
-                if let subtitle { Text(subtitle).font(.meta).foregroundStyle(OS.muted) }
+                Text(model.tr(title)).font(.body.weight(.semibold)).foregroundStyle(OS.ink)
+                if let subtitle { Text(model.tr(subtitle)).font(.meta).foregroundStyle(OS.muted) }
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(OS.control).accessibilityHidden(true)
@@ -81,13 +84,14 @@ struct RowLabel: View {
 
 /// Opens an official page in Safari, labeled so people know they leave the app.
 struct ExternalLink: View {
+    @Environment(AppModel.self) private var model
     let title: String
     let url: String
     var body: some View {
         if let u = URL(string: url) {
             Link(destination: u) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(title).underline().multilineTextAlignment(.leading)
+                    Text(model.tr(title)).underline().multilineTextAlignment(.leading)
                     Image(systemName: "arrow.up.right.square").font(.footnote).accessibilityHidden(true)
                 }
                 .font(.subheadline.weight(.medium))
@@ -99,13 +103,14 @@ struct ExternalLink: View {
 }
 
 struct SectionHeader: View {
+    @Environment(AppModel.self) private var model
     let title: String
     var trailing: String?
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.h2).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
+            Text(model.tr(title)).font(.h2).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
             Spacer()
-            if let trailing { Text(trailing).font(.meta).foregroundStyle(OS.muted) }
+            if let trailing { Text(model.tr(trailing)).font(.meta).foregroundStyle(OS.muted) }
         }
     }
 }
@@ -118,7 +123,7 @@ struct ListenButton: View {
         Button {
             model.speaker.speak(text, rate: model.data.profile.audioRate)
         } label: {
-            Label("Listen", systemImage: "speaker.wave.2")
+            Label(model.tr(model.data.profile.studyLanguage == .bn ? "Listen in English" : "Listen"), systemImage: "speaker.wave.2")
         }
         .buttonStyle(.secondary)
         .accessibilityHint("Reads the question aloud")
@@ -130,7 +135,7 @@ struct SettingsToolbar: ToolbarContent {
     @Environment(AppModel.self) private var model
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Button { model.showSettings = true } label: { Label("Settings", systemImage: "person.crop.circle") }
+            Button { model.showSettings = true } label: { Label(model.tr("Settings"), systemImage: "person.crop.circle") }
                 .accessibilityIdentifier("open-settings")
         }
     }
@@ -167,6 +172,7 @@ struct ActionBar<Content: View>: View {
 
 /// A date chosen with the system picker, stored as YYYY-MM-DD, with an explicit empty state.
 struct DateOnlyField: View {
+    @Environment(AppModel.self) private var model
     let label: String
     @Binding var value: DateOnly
     var help: String?
@@ -177,7 +183,7 @@ struct DateOnlyField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
+            Text(model.tr(label)).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
             HStack {
                 Button {
                     picking = true
@@ -199,7 +205,7 @@ struct DateOnlyField: View {
                     Button("Clear") { value = "" }.buttonStyle(.ghost)
                 }
             }
-            if let help { Text(help).font(.meta).foregroundStyle(OS.muted) }
+            if let help { Text(model.tr(help)).font(.meta).foregroundStyle(OS.muted) }
             if !error.isEmpty { ErrorText(text: error) }
         }
         .sheet(isPresented: $picking) {
@@ -210,6 +216,7 @@ struct DateOnlyField: View {
 }
 
 private struct DatePickerSheet: View {
+    @Environment(AppModel.self) private var model
     let title: String
     @Binding var value: DateOnly
     var maximum: DateOnly?
@@ -229,9 +236,9 @@ private struct DatePickerSheet: View {
                 .environment(\.timeZone, TimeZone(identifier: "UTC")!)
                 .padding()
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button(model.tr("Cancel")) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") {
+                        Button(model.tr("Done")) {
                             value = formatDateOnly(picked, timeZone: TimeZone(identifier: "UTC")!)
                             dismiss()
                         }
@@ -258,7 +265,7 @@ private struct DatePickerSheet: View {
 struct DemoBadge: View {
     @Environment(AppModel.self) private var model
     var body: some View {
-        if model.data.meta.illustrative { Tag(text: "Demo", tone: .neutral).accessibilityLabel("Demo data loaded").accessibilityIdentifier("demo-badge") }
+        if model.data.meta.illustrative { Tag(text: model.tr("Demo"), tone: .neutral).accessibilityLabel("Demo data loaded").accessibilityIdentifier("demo-badge") }
     }
 }
 
@@ -273,11 +280,11 @@ struct TabHeading: View {
     var body: some View {
         let route = routeFor(model.data.profile)
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
+            Text(model.tr(title)).font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
             HStack(spacing: 10) {
                 if showPath {
                     Button { filing = true } label: { Tag(text: route.short, tone: route.key == .none ? .amber : .teal) }
-                        .accessibilityHint("Change filing date and test")
+                        .accessibilityHint(model.tr("Change filing date and test"))
                         .accessibilityIdentifier("path-tag")
                 }
                 DemoBadge()

@@ -24,7 +24,7 @@ public func applyAttempt(_ state: ReviewState, _ attempt: PracticeAttempt, timeZ
     if state.lastAttemptId == attempt.id { return state }
     let today = instantToDateOnly(attempt.at, timeZone: timeZone)
     var s = state
-    if attempt.outcome == .correct && attempt.method == .selfUnprompted && !attempt.prompted {
+    if attempt.outcome == .correct && attempt.method == .selfUnprompted && !attempt.prompted && attempt.translationShown != true {
         s.box = min(MAX_BOX, s.box + 1)
         s.dueOn = addDays(today, INTERVAL_DAYS[s.box])
         s.unpromptedCorrectAt.append(attempt.at)

@@ -72,6 +72,26 @@ test.describe("practice library, modes and changing answers", () => {
     await expect(page.getByText(/questions with changing answers are left out/)).toContainText("7 questions");
   });
 
+  test("a national office says the answer can change, not that it depends on your state", async ({ page }) => {
+    await setupProfile(page, { filingDate: "2026-01-15", state: "NY" });
+    await page.goto("/practice/session?kind=single&id=2025-038");
+    await page.getByTestId("reveal").click();
+    const card = page.getByTestId("answer-card");
+    await expect(card).toContainText("This answer can change");
+    await expect(card).toContainText("The answer is the same in every state");
+    await expect(card).not.toContainText("New York");
+    await expect(card).not.toContainText("where you live");
+    await expect(card.getByRole("link", { name: /USCIS test updates/ })).toBeVisible();
+  });
+
+  test("the tribe list footnote is a note on the question, not part of an answer", async ({ page }) => {
+    await setupProfile(page, { filingDate: "2026-01-15" });
+    await page.goto("/practice/session?kind=single&id=2025-117");
+    await expect(page.getByText("For a complete list of tribes, please visit bia.gov.", { exact: true })).toBeVisible();
+    await page.getByTestId("reveal").click();
+    await expect(page.getByTestId("answer-card").getByText("Tuscarora", { exact: true })).toBeVisible();
+  });
+
   test("hinted recognition is reported separately from recall", async ({ page }) => {
     await setupProfile(page, { filingDate: "2026-01-15" });
     await page.goto("/practice/session?kind=daily");

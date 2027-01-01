@@ -48,7 +48,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     lastEvidenceAt: Instant | null = null;
   const byQuestion = new Map<string, PracticeAttempt[]>();
   for (const a of attempts) {
-    if (a.method !== "self-unprompted" || a.prompted) continue;
+    if (a.method !== "self-unprompted" || a.prompted || a.translationShown) continue;
     byQuestion.set(a.questionId, [...(byQuestion.get(a.questionId) ?? []), a]);
   }
   for (const list of byQuestion.values()) {

@@ -48,7 +48,7 @@ public func computeReadiness(bankQuestionIds: [String], attempts allAttempts: [P
     var lastEvidenceAt: Instant?
     var byQuestion: [String: [PracticeAttempt]] = [:]
     var order: [String] = []
-    for a in attempts where a.method == .selfUnprompted && !a.prompted {
+    for a in attempts where a.method == .selfUnprompted && !a.prompted && a.translationShown != true {
         if byQuestion[a.questionId] == nil { order.append(a.questionId) }
         byQuestion[a.questionId, default: []].append(a)
     }

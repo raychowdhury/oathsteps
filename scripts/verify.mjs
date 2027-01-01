@@ -20,6 +20,7 @@ const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
 
 const onMac = process.platform === "darwin";
 const checks = [
+  { id: "localization", cmd: "node", argv: ["scripts/localization.mjs", "--check"], required: true, quick: true },
   { id: "content", cmd: "pnpm", argv: ["content:validate"], required: true, quick: true },
   { id: "typecheck", cmd: "pnpm", argv: ["typecheck"], required: true, quick: true },
   { id: "lint", cmd: "pnpm", argv: ["lint"], required: true, quick: true },

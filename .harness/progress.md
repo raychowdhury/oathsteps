@@ -1,10 +1,29 @@
 # Progress
 
 state: complete
-next action: owner gates only (see "Open findings"); `pnpm release:check` lists them. On any code change rerun `pnpm verify` (on a Mac it includes the iOS checks), then `node scripts/ledger.mjs verify <ids> --checks content,typecheck,lint,unit,build,e2e` (add `,ios-core,ios-ui` for F-026)
+next action: Have a bilingual reviewer check the 228 Bangla civics drafts (notes and glossary in docs/BANGLA.md), then translate the remaining screens. Work is on branch `bangla-civics-drafts`, not pushed.
 
-## Current slice
-Done. All 26 `track: core` features (F-001 … F-026) are `verified` with evidence for commit 160226b (`pnpm verify`, full mode, clean tree, iOS checks included). The stamp itself lands in the following commit, which changes only `.harness/*`. F-026 is the native iPhone app (`ios/`, SwiftUI) with parity to the web app; see `ios/README.md`.
+## Current slice (2027-01-01): all civics questions drafted in Bangla
+
+Draft Bangla for the remaining 208 civics questions, so both banks are covered (228 of 228). The original 20 entries are unchanged; `bn-civics.json` is version 2027-01-01.1 and still `humanReviewed: false`. Unit tests now require full coverage of both banks, matching numbers, and neutral text for changing answers.
+
+Full `pnpm verify` passed on 2027-01-01 on the working tree that became this commit: localization drift, content validation, typecheck, lint, 126 unit tests, build, 41 browser tests, 80 Swift core tests, 7 iPhone UI tests (account test included, against an isolated local database). Evidence: `.harness/evidence/latest.json`, recorded before the commit, so it names parent 3e33dd3 with a dirty tree and features are not re-stamped. The 2026-12-09 failure of `testJourneyGuideAndSettingsDataControls` was a simulator tap timeout and did not recur.
+
+Follow-up fixes, in the commit after the Bangla one:
+- 2025-117 "Tuscarora" had a USCIS footnote joined to it. Ingest now stores the footnote as the question's `note`, validation rejects footnotes joined to answers, and the iPhone app shows question notes (it ignored them before). The 2025 pack is now `2025.20ecb399`; 2008 is unchanged. The Bangla source binding was updated after confirming that this was the only changed question; `bn-civics.json` is version 2027-01-01.2. Regenerate the review packet (`pnpm content:review-packet`) before sending it, because an older one names the previous 2025 hash.
+- National offices (President, Vice President, Speaker, Chief Justice, number of justices, President's party) no longer say the answer depends on where you live. Web and iPhone, English and draft Bangla.
+
+These fixes were checked with the same suites run individually, so `.harness/evidence/latest.json` covers the Bangla commit, not them.
+
+## Previous slice (2026-12-02)
+
+Bangla preview milestone implemented in the working tree: shared draft message catalog, persistent opt-in language choice on both clients, Bangla Welcome/Setup/Today and language preferences, bilingual recall controls, and 20 draft civics translations (first ten per bank). Translation hints are recorded as assisted practice and excluded from independent recall. English exercise targets remain English. Native String Catalogs are generated from the shared catalog and checked for drift. Web offline downloads include the Bangla starter route and font dependencies. Details and remaining phases: `docs/BANGLA.md`.
+
+Full `pnpm verify` passed for this dirty working tree: localization drift check, content validation, typecheck, lint, 124 web unit tests, production build, 41 browser tests (including Bangla phone/desktop accessibility, persistence, assisted recall, old profiles and cold offline switching), 80 Swift core tests, and 7 iPhone UI tests. The optional App Store screenshot-only test was skipped as intended. The native Bangla flow covers language selection, onboarding, English prompt preservation, translation reveal, persistence across restart, and switching back to English. Native account signup/migration/sync/deletion also passed against an isolated local test database. Phone/desktop browser screenshots and native Bangla Today/practice screenshots were inspected. The historical clean-commit verification below is not evidence for this new feature. Bilingual human review, the remaining 208 civics entries, remaining screens, Bangla audio, and real-device accessibility remain outstanding. No public release or App Store submission was performed.
+
+## Previous completed slice
+
+All 26 original `track: core` features (F-001 … F-026) were verified with evidence for commit 160226b (`pnpm verify`, full mode, clean tree, iOS checks included). The subsequent commits prepared App Store submission and Ubuntu deployment. The new Bangla work does not change the original English banks.
 
 ## Latest verified (2026-10-05, commit 160226b)
 - `pnpm verify` full mode on a clean tree: content, typecheck, lint, 119 unit tests, build, 35 browser tests (phone and desktop), 77 Swift core tests, 6 iPhone UI tests on the iOS 26.5 simulator (setup and test path, practice card, walkthrough stop rule, journey and guide, settings data controls with typed DELETE, light and dark tour, and an account sign-up, consented migration, sync and deletion against the local server with a bearer token).

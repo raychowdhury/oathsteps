@@ -1,25 +1,33 @@
+import { translate } from "./translate";
 import { en, type Messages } from "./en";
 
 export interface LocaleEntry {
   code: string;
   label: string;
   messages: Messages;
-  /** Who reviewed the translation and when. Required before a locale can be offered. */
+  /** Unreviewed previews require an explicit opt-in and visible disclosure. */
+  preview?: boolean;
+  /** Who reviewed the translation and when. Null previews must be offered explicitly. */
   review: { reviewedBy: string; reviewedAt: string } | null;
 }
 
-/** Shipped locales. Only entries with a recorded review are offered to learners. */
-export const LOCALES: LocaleEntry[] = [{ code: "en", label: "English", messages: en, review: { reviewedBy: "source language", reviewedAt: "2026-10-05" } }];
+function translatedMessages(value: unknown): unknown {
+  if (typeof value === "string") return translate(value, "bn");
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, text]) => [key, translatedMessages(text)]));
+}
+
+/** Reviewed locales are offered by default; callers must explicitly include labeled previews. */
+export const LOCALES: LocaleEntry[] = [{ code: "en", label: "English", messages: en, review: { reviewedBy: "source language", reviewedAt: "2026-10-05" } }, { code: "bn", label: "বাংলা · প্রিভিউ", messages: translatedMessages(en) as Messages, review: null, preview: true }];
 
 export const DEFAULT_LOCALE = "en";
 
-export function offeredLocales(): LocaleEntry[] {
-  return LOCALES.filter((l) => l.review !== null);
+export function offeredLocales({ includePreviews = false }: { includePreviews?: boolean } = {}): LocaleEntry[] {
+  return LOCALES.filter((l) => l.review !== null || (includePreviews && l.preview));
 }
 
 /** True when there is a genuine choice to make. The UI shows no selector otherwise. */
-export function hasLanguageChoice(): boolean {
-  return offeredLocales().length > 1;
+export function hasLanguageChoice(options: { includePreviews?: boolean } = {}): boolean {
+  return offeredLocales(options).length > 1;
 }
 
 export function messages(code: string = DEFAULT_LOCALE): Messages {

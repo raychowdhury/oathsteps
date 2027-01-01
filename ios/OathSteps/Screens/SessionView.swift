@@ -12,6 +12,8 @@ struct SessionView: View {
     @State private var queue: [String] = []
     @State private var i = 0
     @State private var revealed = false
+    @State private var translationShown = false
+    @State private var translationHinted = false
     @State private var attempt = ""
     @State private var choice: String?
     @State private var results: [(id: String, r: Grade)] = []
@@ -37,8 +39,8 @@ struct SessionView: View {
             } else if queue.isEmpty {
                 Page {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Nothing to practice here yet.").font(.body.weight(.semibold))
-                        Button("Back to Practice") { dismiss() }.buttonStyle(.secondary)
+                        Text(model.tr("Nothing to practice here yet.")).font(.body.weight(.semibold))
+                        Button(model.tr("Back to Practice")) { dismiss() }.buttonStyle(.secondary)
                     }
                     .foregroundStyle(OS.ink)
                     .card()
@@ -49,26 +51,26 @@ struct SessionView: View {
                 cardView(q)
             }
         }
-        .navigationTitle("Practice")
+        .navigationTitle(model.tr("Practice"))
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(!done && !queue.isEmpty && started)
         .toolbar {
             if !done && !queue.isEmpty && started {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { confirmEnd = true } label: { Label("End session", systemImage: "chevron.left") }
+                    Button { confirmEnd = true } label: { Label(model.tr("End session"), systemImage: "chevron.left") }
                         .accessibilityIdentifier("end-session-button")
                 }
             }
         }
-        .confirmationDialog("End this session?", isPresented: $confirmEnd, titleVisibility: .visible) {
-            Button("End session") {
-                model.say("Session ended. Marked answers are saved.")
+        .confirmationDialog(model.tr("End this session?"), isPresented: $confirmEnd, titleVisibility: .visible) {
+            Button(model.tr("End session")) {
+                model.say(model.tr("Session ended. Marked answers are saved."))
                 dismiss()
             }
             .accessibilityIdentifier("end-session")
-            Button("Keep going", role: .cancel) {}
+            Button(model.tr("Keep going"), role: .cancel) {}
         } message: {
-            Text("Marked answers are saved.")
+            Text(model.tr("Marked answers are saved."))
         }
         .sheet(item: $sheet) { k in
             if let q = question {
@@ -124,7 +126,7 @@ struct SessionView: View {
             default: return .practice
             }
         }()
-        let a = PracticeAttempt(id: attemptId, questionId: q.id, bank: q.bank, packVersion: model.content.pack(q.bank).version, outcome: outcome, method: unresolved && method == .selfUnprompted ? .selfHinted : method, prompted: prompted || unresolved, context: context, at: nowIso())
+        let a = PracticeAttempt(id: attemptId, questionId: q.id, bank: q.bank, packVersion: model.content.pack(q.bank).version, outcome: outcome, method: (unresolved || translationHinted) && method == .selfUnprompted ? .selfHinted : method, prompted: prompted || unresolved || translationHinted, context: context, at: nowIso(), studyLanguage: model.data.profile.studyLanguage, translationShown: translationHinted, translationVersion: translationHinted ? BanglaCivics.bundled?.version : nil)
         model.update { $0.recordAttempt(a) }
     }
 
@@ -142,6 +144,8 @@ struct SessionView: View {
         results.append((id, g))
         queue = next
         revealed = false
+        translationShown = false
+        translationHinted = false
         attempt = ""
         choice = nil
         attemptId = newId()
@@ -163,27 +167,30 @@ struct SessionView: View {
     @ViewBuilder
     private func cardView(_ q: Question) -> some View {
         let varies = q.dynamic != nil
+        let national = q.dynamic?.scope == .federal
         let mc: MultipleChoice? = isChoice ? buildMultipleChoice(ChoiceQuestion(id: q.id, subsection: q.subsection, answers: q.answers, dynamic: varies), pool: model.content.questions(practiceBank(model.snapshot.route), special: false).map { ChoiceQuestion(id: $0.id, subsection: $0.subsection, answers: $0.answers, dynamic: $0.dynamic != nil) }, rng: SeededRng(seed: hashId(q.id))) : nil
         let saved = model.data.bookmarks[q.id] != nil
         Page {
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Question \(i + 1) of \(queue.count)").font(.meta).foregroundStyle(OS.muted).accessibilityIdentifier("q-position")
+                    Text(model.tr("Question {current} of {total}", ["current": model.number(i + 1), "total": model.number(queue.count)])).font(.meta).foregroundStyle(OS.muted).accessibilityIdentifier("q-position")
                     StepsBar(count: queue.count, current: i)
                 }
                 Tag(text: q.subsection, tone: .neutral).multilineTextAlignment(.trailing)
             }
             if isChoice {
-                Text("Multiple choice · not counted as recall").font(.body.weight(.semibold)).foregroundStyle(OS.ink).card(.amber, padding: 12)
+                Text(model.tr("Multiple choice · not counted as recall")).font(.body.weight(.semibold)).foregroundStyle(OS.ink).card(.amber, padding: 12)
             }
             VStack(alignment: .leading, spacing: 14) {
-                Text(q.prompt).font(.title2.weight(.semibold)).foregroundStyle(OS.ink).accessibilityIdentifier("q-text").accessibilityAddTraits(.isHeader)
+                Text(q.prompt).font(.title2.weight(.semibold)).foregroundStyle(OS.ink).accessibilityIdentifier("q-text").accessibilityAddTraits(.isHeader).environment(\.locale, Locale(identifier: "en"))
+                if let note = q.note { Text(note).font(.meta).foregroundStyle(OS.muted).accessibilityIdentifier("q-note") }
+                banglaMeaning(q)
                 HStack(spacing: 12) {
                     ListenButton(text: q.prompt)
                     Button {
                         model.update { $0.toggleBookmark(q.id) }
                     } label: {
-                        Label(saved ? "Saved" : "Save", systemImage: saved ? "bookmark.fill" : "bookmark")
+                        Label(saved ? model.tr("Saved") : model.tr("Save"), systemImage: saved ? "bookmark.fill" : "bookmark")
                     }
                     .buttonStyle(.ghost)
                     .accessibilityAddTraits(saved ? .isSelected : [])
@@ -191,17 +198,17 @@ struct SessionView: View {
                 }
                 if !isChoice && !revealed {
                     VStack(alignment: .leading, spacing: 6) {
-                        (Text("Your answer ").font(.subheadline.weight(.semibold)) + Text("(optional)").font(.meta).foregroundColor(OS.muted)).foregroundStyle(OS.ink)
-                        TextField("Say it out loud, or type it here", text: $attempt, axis: .vertical)
+                        (Text(model.tr("Your answer ")).font(.subheadline.weight(.semibold)) + Text(model.tr("(optional)")).font(.meta).foregroundColor(OS.muted)).foregroundStyle(OS.ink)
+                        TextField(model.tr("Say it out loud, or type it here"), text: $attempt, axis: .vertical)
                             .lineLimit(2...4)
                             .padding(12)
                             .background(OS.surface, in: RoundedRectangle(cornerRadius: 8))
                             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(OS.control, lineWidth: 1.5))
-                            .accessibilityLabel("Your answer, optional")
+                            .accessibilityLabel(model.tr("Your answer, optional"))
                     }
                 }
                 if isChoice && !varies, let mc {
-                    Text("Choose one").font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
+                    Text(model.tr("Choose one")).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
                     ForEach(mc.options, id: \.self) { opt in
                         let correct = opt == mc.correct
                         let on = choice == opt
@@ -214,8 +221,8 @@ struct SessionView: View {
                             HStack {
                                 Text(opt).foregroundStyle(OS.ink).multilineTextAlignment(.leading)
                                 Spacer()
-                                if revealed && correct { Tag(text: "Correct answer", tone: .ok) }
-                                if revealed && on && !correct { Tag(text: "Your choice", tone: .neutral) }
+                                if revealed && correct { Tag(text: model.tr("Correct answer"), tone: .ok) }
+                                if revealed && on && !correct { Tag(text: model.tr("Your choice"), tone: .neutral) }
                             }
                             .padding(14)
                             .background((revealed ? correct : on) ? OS.tealSoft : OS.surface, in: RoundedRectangle(cornerRadius: 12))
@@ -226,7 +233,7 @@ struct SessionView: View {
                     }
                 }
                 if isChoice && varies && !revealed {
-                    Text("No choices: the answer depends on where you live.").card(.amber, padding: 12)
+                    Text(model.tr(national ? "No choices: this answer can change." : "No choices: the answer depends on where you live.")).card(.amber, padding: 12)
                 }
             }
             .card()
@@ -235,21 +242,21 @@ struct SessionView: View {
         .safeAreaInset(edge: .bottom) {
             ActionBar {
                 if !revealed && !isChoice {
-                    Button("Show answer") { revealed = true }.buttonStyle(.primary).accessibilityIdentifier("reveal")
+                    Button(model.tr("Show answer")) { revealed = true }.buttonStyle(.primary).accessibilityIdentifier("reveal")
                 }
                 if revealed && (!isChoice || varies) {
-                    Text("How did you do, honestly?").font(.meta).foregroundStyle(OS.muted)
+                    Text(model.tr("How did you do, honestly?")).font(.meta).foregroundStyle(OS.muted)
                     HStack(spacing: 8) {
-                        gradeButton("I got it", "checkmark", primary: true) { grade(q, .got) }.accessibilityIdentifier("grade-got")
-                        gradeButton("Review again", "arrow.counterclockwise") { grade(q, .again) }.accessibilityIdentifier("grade-again")
-                        gradeButton("Not sure", "flag") { grade(q, .unsure) }.accessibilityIdentifier("grade-unsure")
+                        gradeButton(model.tr("I got it"), "checkmark", primary: true) { grade(q, .got) }.accessibilityIdentifier("grade-got")
+                        gradeButton(model.tr("Review again"), "arrow.counterclockwise") { grade(q, .again) }.accessibilityIdentifier("grade-again")
+                        gradeButton(model.tr("Not sure"), "flag") { grade(q, .unsure) }.accessibilityIdentifier("grade-unsure")
                     }
                 }
                 if revealed && isChoice && !varies {
-                    Button("Next question") { advance(queue, .choice, q.id) }.buttonStyle(.primary).accessibilityIdentifier("choice-next")
+                    Button(model.tr("Next question")) { advance(queue, .choice, q.id) }.buttonStyle(.primary).accessibilityIdentifier("choice-next")
                 }
                 if !revealed && isChoice {
-                    Button("Show the answer guidance") { revealed = true }.buttonStyle(.neutralFill)
+                    Button(model.tr("Show the answer guidance")) { revealed = true }.buttonStyle(.neutralFill)
                 }
             }
         }
@@ -272,16 +279,24 @@ struct SessionView: View {
     private func answerCard(_ q: Question) -> some View {
         let varies = q.dynamic != nil
         let conf = model.data.dynamicAnswers[q.id]
-        let head = q.requiredCount > 1 ? "Accepted answers · give \(q.requiredCount)" : q.answers.count > 1 ? "Accepted answers · any one is enough" : "Accepted answer"
+        let head = q.requiredCount > 1 ? "Accepted answers · give \(q.requiredCount)" : q.answers.count > 1 ? model.tr("Accepted answers · any one is enough") : model.tr("Accepted answer")
         let state = model.data.profile.state
-        let variesText = state == "DC" ? "In D.C., answer as the official list says for the District." : stateName(state).map { "Check the current answer for your state (\($0)) on an official site." } ?? "Add your state in Settings, then check its official website."
+        let national = q.dynamic?.scope == .federal
+        let variesText = national ? model.tr("The answer is the same in every state, but it can change. Check it on the official site.") : state == "DC" ? "In D.C., answer as the official list says for the District." : stateName(state).map { "Check the current answer for your state (\($0)) on an official site." } ?? "Add your state in Settings, then check its official website."
         return VStack(alignment: .leading, spacing: 12) {
             if !varies {
                 Text(head).font(.meta).foregroundStyle(OS.muted)
-                FlowChips(items: q.answers.map(\.text))
+                FlowChips(items: q.answers.map(\.text)).environment(\.locale, Locale(identifier: "en"))
+                if model.data.profile.studyLanguage == .bn, let bn = BanglaCivics.entry(q, content: model.content) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(model.tr("Bangla study translation · not expert-reviewed")).font(.meta).foregroundStyle(OS.muted)
+                        ForEach(Array(bn.answers.enumerated()), id: \.offset) { _, answer in Text(answer).foregroundStyle(OS.ink) }
+                    }
+                    .accessibilityIdentifier("bangla-answers")
+                }
             } else if let rule = q.dynamic {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("Answer depends on where you live", systemImage: "flag").font(.body.weight(.semibold)).foregroundStyle(OS.amber)
+                    Label(model.tr(national ? "This answer can change" : "Answer depends on where you live"), systemImage: "flag").font(.body.weight(.semibold)).foregroundStyle(OS.amber)
                     Text(conf.map { "You confirmed: \($0.answer) (\($0.region), checked \($0.confirmedOn))." } ?? variesText).foregroundStyle(OS.ink).accessibilityIdentifier("dynamic-status")
                     if let note = q.answers.first?.note { Text(note).font(.meta).foregroundStyle(OS.muted) }
                     ExternalLink(title: rule.lookupLabel, url: rule.lookupUrl)
@@ -295,15 +310,41 @@ struct SessionView: View {
                 (Text("You wrote: ").font(.meta).foregroundColor(OS.muted) + Text(attempt)).foregroundStyle(OS.ink)
             }
             HStack {
-                Text(q.bank == .v2008 ? "From the 2008 list" : "From the 2025 list").font(.meta).foregroundStyle(OS.muted)
+                Text(q.bank == .v2008 ? model.tr("From the 2008 list") : model.tr("From the 2025 list")).font(.meta).foregroundStyle(OS.muted)
                 Spacer()
-                Button("Source and details") { sheet = .source }.buttonStyle(.ghost)
-                Button("Report an issue") { sheet = .report }.buttonStyle(.ghost)
+                Button(model.tr("Source and details")) { sheet = .source }.buttonStyle(.ghost)
+                Button(model.tr("Report an issue")) { sheet = .report }.buttonStyle(.ghost)
             }
         }
         .card()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("answer-card")
+    }
+
+    @ViewBuilder
+    private func banglaMeaning(_ q: Question) -> some View {
+        if model.data.profile.studyLanguage == .bn {
+            if let bn = BanglaCivics.entry(q, content: model.content) {
+                VStack(alignment: .leading, spacing: 8) {
+                    if !translationShown {
+                        Button(model.tr("Show Bangla meaning")) {
+                            translationShown = true
+                            if !revealed { translationHinted = true }
+                        }
+                        .buttonStyle(.secondary)
+                        .accessibilityIdentifier("show-bangla")
+                    } else {
+                        Text(bn.prompt).font(.body.weight(.semibold)).foregroundStyle(OS.ink).accessibilityIdentifier("bangla-question")
+                        Text(model.tr("Bangla study translation · not expert-reviewed")).font(.meta).foregroundStyle(OS.muted)
+                    }
+                    if translationHinted {
+                        Text(model.tr("Translation shown. This attempt counts as assisted practice.")).font(.meta).foregroundStyle(OS.muted)
+                    }
+                }
+            } else {
+                Text(model.tr("Bangla meaning is not available for this question yet. Continue with the official English.")).font(.meta).foregroundStyle(OS.muted)
+            }
+        }
     }
 
     // MARK: Done
@@ -318,22 +359,22 @@ struct SessionView: View {
         return Page {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: "stairs").font(.title.weight(.bold)).foregroundStyle(.white).frame(width: 56, height: 56).background(OS.teal, in: RoundedRectangle(cornerRadius: 14)).accessibilityHidden(true)
-                Text("Session complete").font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
-                Text("You practiced \(results.count) answers.").foregroundStyle(OS.muted)
+                Text(model.tr("Session complete")).font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
+                Text(model.tr("You practiced {count} answers.", ["count": model.number(results.count)])).foregroundStyle(OS.muted)
             }
             HStack(spacing: 10) {
-                count(got, "Got it", .ok, "count-got")
-                count(again, "Again", .neutral, "count-again")
-                count(unsure, "Not sure", .amber, "count-unsure")
+                count(got, model.tr("Got it"), .ok, "count-got")
+                count(again, model.tr("Again"), .neutral, "count-again")
+                count(unsure, model.tr("Not sure"), .amber, "count-unsure")
             }
-            if results.contains(where: { $0.r == .choice }) { Text("Multiple-choice answers aren’t counted as recall.").font(.meta).foregroundStyle(OS.muted) }
-            Text("Missed answers come back sooner.").foregroundStyle(OS.muted)
+            if results.contains(where: { $0.r == .choice }) { Text(model.tr("Multiple-choice answers aren’t counted as recall.")).font(.meta).foregroundStyle(OS.muted) }
+            Text(model.tr("Missed answers come back sooner.")).foregroundStyle(OS.muted)
             if showNext {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Next in today’s plan · about 3 min").font(.meta).foregroundStyle(OS.muted)
-                    Text(writing ? "Writing: one sentence" : "Reading: one sentence").font(.h2)
-                    Text("Up to three tries at the interview.")
-                    NavigationLink(writing ? "Start writing practice" : "Start reading practice", value: writing ? Destination.writing : Destination.reading).buttonStyle(.primarySmall).fixedSize()
+                    Text(model.tr("Next in today’s plan · about 3 min")).font(.meta).foregroundStyle(OS.muted)
+                    Text(writing ? model.tr("Writing: one sentence") : model.tr("Reading: one sentence")).font(.h2)
+                    Text(model.tr("Up to three tries at the interview."))
+                    NavigationLink(writing ? model.tr("Start writing practice") : model.tr("Start reading practice"), value: writing ? Destination.writing : Destination.reading).buttonStyle(.primarySmall).fixedSize()
                 }
                 .foregroundStyle(OS.ink)
                 .card(.guide)
@@ -341,7 +382,7 @@ struct SessionView: View {
         }
         .accessibilityIdentifier("session-done")
         .safeAreaInset(edge: .bottom) {
-            ActionBar { Button("Done") { dismiss() }.buttonStyle(.secondaryFill) }
+            ActionBar { Button(model.tr("Done")) { dismiss() }.buttonStyle(.secondaryFill) }
         }
     }
 
@@ -421,9 +462,9 @@ private struct SourceSheet: View {
                 .padding(16)
             }
             .background(OS.bg)
-            .navigationTitle("Source and details")
+            .navigationTitle(model.tr("Source and details"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(model.tr("Close")) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -494,9 +535,9 @@ private struct ReportSheet: View {
                 .padding(16)
             }
             .background(OS.bg)
-            .navigationTitle("Report an issue")
+            .navigationTitle(model.tr("Report an issue"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(model.tr("Close")) { dismiss() } } }
         }
     }
 }

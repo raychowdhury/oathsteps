@@ -5,12 +5,12 @@
  * - Static assets (_next/static, icons, manifest): cache first.
  * - Never caches /api/auth, /api/sync, /api/account, /api/export or any non-GET request.
  */
-const VERSION = "oathsteps-v3";
+const VERSION = "oathsteps-v4";
 const SHELL = `${VERSION}-shell`;
 const CONTENT = `${VERSION}-content`;
 const NEVER_CACHE = [/^\/api\//];
 const OFFLINE_URL = "/offline";
-const APP_ROUTES = ["/", "/setup", "/practice", "/practice/session?kind=daily", "/practice/mock?kind=walkthrough", "/interview", "/interview/voice", "/interview/reading", "/interview/writing", "/interview/instructions", "/interview/n400", "/journey", "/journey/guide", "/readiness", "/settings", "/privacy", "/terms", OFFLINE_URL];
+const APP_ROUTES = ["/", "/setup", "/practice", "/practice/session?kind=daily", "/practice/session?kind=bangla", "/practice/mock?kind=walkthrough", "/interview", "/interview/voice", "/interview/reading", "/interview/writing", "/interview/instructions", "/interview/n400", "/journey", "/journey/guide", "/readiness", "/settings", "/privacy", "/terms", OFFLINE_URL];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.add(OFFLINE_URL)).then(() => self.skipWaiting()));
@@ -41,6 +41,22 @@ self.addEventListener("message", (event) => {
 async function downloadForOffline() {
   const cache = await caches.open(CONTENT);
   let count = 0;
+  const downloaded = new Set();
+  const saveAsset = async (path) => {
+    if (downloaded.has(path)) return;
+    downloaded.add(path);
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`Could not fetch ${path}: ${response.status}`);
+    await cache.put(path, response.clone());
+    count++;
+    if (new URL(path, self.location.origin).pathname.endsWith(".css")) {
+      const css = await response.text();
+      for (const match of css.matchAll(/url\(["']?([^"'()]+)["']?\)/g)) {
+        const asset = new URL(match[1], new URL(path, self.location.origin));
+        if (asset.origin === self.location.origin && asset.pathname.startsWith("/_next/static/")) await saveAsset(asset.pathname);
+      }
+    }
+  };
   for (const route of APP_ROUTES) {
     const res = await fetch(route, { credentials: "same-origin" });
     if (!res.ok) throw new Error(`Could not fetch ${route}: ${res.status}`);
@@ -49,13 +65,7 @@ async function downloadForOffline() {
     // Pull the page's static assets too so the shell renders offline.
     const html = await res.text();
     const assets = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1]);
-    for (const a of new Set(assets)) {
-      const r = await fetch(a);
-      if (r.ok) {
-        await cache.put(a, r);
-        count++;
-      }
-    }
+    for (const asset of new Set(assets)) await saveAsset(asset);
   }
   for (const icon of ["/icons/icon-192.png", "/icons/icon-512.png", "/manifest.webmanifest"]) {
     const r = await fetch(icon);
