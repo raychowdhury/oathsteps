@@ -1,6 +1,6 @@
 {
   "$comment": "Feature ledger. status: planned | in-progress | verified | blocked. A feature is verified only when `evidence` cites a check result recorded against the current code (see .harness/evidence/). Changing the code that a feature depends on resets it to in-progress until re-verified.",
-  "updatedAt": "2026-10-06",
+  "updatedAt": "2026-12-02",
   "features": [
     {
       "id": "F-001",
@@ -74,7 +74,7 @@
         "Playwright: fresh visitor completes setup and lands on Today",
         "Profile persists across reload"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -89,7 +89,8 @@
           ],
           "note": "pnpm verify full, clean tree"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "F-004",
@@ -105,7 +106,7 @@
         "Playwright: first-time and returning Today states render correctly",
         "No countdown shown when no interview date entered"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -120,7 +121,8 @@
           ],
           "note": "pnpm verify full, clean tree"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "F-005",
@@ -136,7 +138,7 @@
         "Unit test: duplicate attempt id stored once",
         "Playwright: complete a card and see the attempt in history"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -151,7 +153,8 @@
           ],
           "note": "pnpm verify full, clean tree"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "F-006",
@@ -165,7 +168,7 @@
       "acceptance": [
         "Unit tests cover interval advancement, uncertain demotion, hinted no-advance, missed-day catch-up cap"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -180,7 +183,8 @@
           ],
           "note": "pnpm verify full, clean tree"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "F-007",
@@ -287,7 +291,7 @@
         "Unit tests for each indicator and the empty state",
         "UI shows definitions and dates"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -302,7 +306,8 @@
           ],
           "note": "pnpm verify full, clean tree"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "F-011",
@@ -375,7 +380,7 @@
       "acceptance": [
         "Playwright: export produces JSON with attempts; reset clears; deletion clears local data"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -390,7 +395,8 @@
           ],
           "note": "pnpm verify full, clean tree"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "F-014",
@@ -402,7 +408,7 @@
       "acceptance": [
         "Playwright: reload preserves profile and attempts"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -417,7 +423,8 @@
           ],
           "note": "pnpm verify full, clean tree"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "F-015",
@@ -520,7 +527,7 @@
         "Playwright: download content, go offline, reload, practice still works",
         "sw.js excludes /api/auth and /api/sync"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -535,7 +542,8 @@
           ],
           "note": "pnpm verify full, clean tree"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "F-019",
@@ -579,7 +587,7 @@
         "axe reports no serious/critical violations on Today, Practice, Mock, Journey, Settings",
         "Playwright keyboard flow through a card"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -594,7 +602,8 @@
           ],
           "note": "pnpm verify full, clean tree"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "F-021",
@@ -638,7 +647,7 @@
         "pnpm verify writes .harness/evidence/latest.json",
         "docker compose config validates"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -653,7 +662,8 @@
           ],
           "note": "pnpm verify full, clean tree"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "F-023",
@@ -665,7 +675,7 @@
       "acceptance": [
         "No language selector in UI; messages loaded from catalogue"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -680,7 +690,8 @@
           ],
           "note": "pnpm verify full, clean tree"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "F-024",
@@ -786,7 +797,7 @@
         "Privacy notice covers the iPhone app: on-device storage and speech, local reminders, Keychain sign-in",
         "CI workflow runs the Swift tests and the UI tests on a macOS runner"
       ],
-      "status": "verified",
+      "status": "in-progress",
       "evidence": [
         {
           "commit": "160226bef2908caa4c9599e314a3ccc2efe1fddd",
@@ -803,7 +814,8 @@
           ],
           "note": "pnpm verify full on macOS, clean tree: 77 Swift core tests, 6 simulator UI tests incl. account sync against the local server"
         }
-      ]
+      ],
+      "note": "Bangla preview modifies this feature in the uncommitted working tree. Historical evidence is retained; refresh verification before stamping a new commit."
     },
     {
       "id": "C-001",
@@ -875,6 +887,29 @@
       "acceptance": [],
       "status": "planned",
       "evidence": []
+    },
+    {
+      "id": "F-027",
+      "title": "Bangla language support across web and native iPhone",
+      "track": "localization",
+      "priority": 1,
+      "dependsOn": [
+        "F-001",
+        "F-003",
+        "F-005",
+        "F-023",
+        "F-026"
+      ],
+      "requirement": "Reviewed Bangla interface and study help, with official English preserved and assisted learning separated from independent recall.",
+      "acceptance": [
+        "Opt-in preview milestone: persistent language selection, Welcome/Setup/Today/settings, bilingual recall starter session on both clients",
+        "Complete and review all 228 question translations and remaining UI surfaces",
+        "Verify offline, upgrades, sync metadata, accessibility, and device speech capabilities",
+        "Record qualified bilingual review before claiming full support"
+      ],
+      "status": "in-progress",
+      "evidence": [],
+      "note": "Preview milestone implemented; all 228 civics questions have draft translations (2027-01-01), none reviewed. Remaining screens and bilingual review are open. Scope and remaining phases in docs/BANGLA.md."
     }
   ]
 }

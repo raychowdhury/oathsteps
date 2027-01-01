@@ -4,6 +4,7 @@ import { getProfile } from "@/lib/store/repo";
 import { useStoreRevision } from "@/lib/store/events";
 import { useData } from "@/lib/store/useData";
 import { ToastProvider } from "./Overlay";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { SwRegister } from "./SwRegister";
 
 function subscribeDark(cb: () => void) {
@@ -24,6 +25,7 @@ export function AppRoot({ children }: { children: ReactNode }) {
   useEffect(() => {
     getProfile()
       .then((p) => {
+        document.documentElement.lang = p.studyLanguage === "bn" ? "bn" : "en";
         document.documentElement.dataset.textSize = p.textSize;
         document.documentElement.dataset.reduceMotion = String(p.reduceMotion);
       })
@@ -36,7 +38,7 @@ export function AppRoot({ children }: { children: ReactNode }) {
   }, [dark]);
   return (
     <div className={`o-app ${dark ? "o-dark" : ""} ${profile?.reduceMotion ? "o-rm" : ""}`} id="o-app">
-      <ToastProvider>{children}</ToastProvider>
+      <LanguageProvider language={profile?.studyLanguage}><ToastProvider>{children}</ToastProvider></LanguageProvider>
       <SwRegister />
     </div>
   );

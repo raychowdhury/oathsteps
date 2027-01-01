@@ -1,7 +1,9 @@
 "use client";
+import { useI18n } from "@/i18n/LanguageProvider";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { banglaQuestion, banglaCivicsVersion } from "@/i18n/translate";
 import { buildMultipleChoice } from "@/domain/answers";
 import { seededRng } from "@/domain/rng";
 import type { ConfirmedDynamicAnswer, Outcome, PracticeAttempt } from "@/domain/types";
@@ -18,7 +20,7 @@ import { ListenButton } from "@/components/ListenButton";
 import { ErrorLine, Sheet, useToast } from "@/components/Overlay";
 import { ExtLink, Screen, Steps } from "@/components/Screen";
 
-type Kind = "daily" | "due" | "weak" | "saved" | "topic" | "single";
+type Kind = "bangla" | "daily" | "due" | "weak" | "saved" | "topic" | "single";
 type Result = "got" | "again" | "unsure" | "choice";
 
 function hashId(s: string) {
@@ -29,6 +31,8 @@ function hashId(s: string) {
 
 function selectIds(s: Snapshot, kind: Kind, topic: string | null, id: string | null): string[] {
   switch (kind) {
+    case "bangla":
+      return s.questions.filter((q) => banglaQuestion(q) !== null).slice(0, 5).map((q) => q.id);
     case "due":
       return dueIds(s);
     case "weak": {
@@ -60,11 +64,14 @@ function SessionInner() {
 }
 
 function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: Kind; initialIds: string[]; confirmed: ConfirmedDynamicAnswer[] }) {
+  const { tr, language } = useI18n();
   const router = useRouter();
   const { toast } = useToast();
   const [queue, setQueue] = useState<string[]>(initialIds);
   const [i, setI] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [translationShown, setTranslationShown] = useState(false);
+  const [translationHinted, setTranslationHinted] = useState(false);
   const [attempt, setAttempt] = useState("");
   const [choice, setChoice] = useState<string | null>(null);
   const [results, setResults] = useState<{ id: string; r: Result }[]>([]);
@@ -88,13 +95,12 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
 
   if (queue.length === 0) {
     return (
-      <Screen title="Practice" tab="practice" back="/practice" showTabs={false} showSettings={false}>
+      <Screen title={tr("Practice")} tab="practice" back="/practice" showTabs={false} showSettings={false}>
         <div className="o-page o-narrow">
           <div className="o-card">
-            <div className="o-strong">Nothing to practice here yet.</div>
+            <div className="o-strong">{tr("Nothing to practice here yet.")}</div>
             <Link href="/practice" className="o-btn o-btn-s" style={{ alignSelf: "flex-start" }}>
-              Back to Practice
-            </Link>
+              {tr("Back to Practice")}</Link>
           </div>
         </div>
       </Screen>
@@ -111,6 +117,8 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
     setResults(nextResults);
     setQueue(next);
     setRevealed(false);
+    setTranslationShown(false);
+    setTranslationHinted(false);
     setAttempt("");
     setChoice(null);
     setAttemptId(newId());
@@ -120,8 +128,9 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
 
   const record = async (outcome: Outcome, method: PracticeAttempt["method"], prompted: boolean) => {
     if (!q) return;
+    const assisted = translationHinted;
     const unresolved = Boolean(q.dynamic) && !confirmed.some((c) => c.questionId === q.id);
-    const a: PracticeAttempt = { id: attemptId, questionId: q.id, bank: q.bank, packVersion: getPack(q.bank).version, outcome, method: unresolved && method === "self-unprompted" ? "self-hinted" : method, prompted: prompted || unresolved, context: kind === "due" || kind === "weak" ? "review" : kind === "topic" ? "topic" : "practice", at: nowIso() };
+    const a: PracticeAttempt = { id: attemptId, questionId: q.id, bank: q.bank, packVersion: getPack(q.bank).version, outcome, method: (unresolved || assisted) && method === "self-unprompted" ? "self-hinted" : method, prompted: prompted || unresolved || assisted, studyLanguage: language, translationShown: translationHinted, ...(translationHinted ? { translationVersion: banglaCivicsVersion } : {}), context: kind === "due" || kind === "weak" ? "review" : kind === "topic" ? "topic" : "practice", at: nowIso() };
     await recordAttempt(a);
   };
 
@@ -153,7 +162,7 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
 
   const endSession = () => {
     setSheet(null);
-    toast("Session ended. Marked answers are saved.");
+    toast(tr("Session ended. Marked answers are saved."));
     router.push("/practice");
   };
 
@@ -165,14 +174,13 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
     const showNext = kind === "daily" && !s.day.english;
     return (
       <Screen
-        title="Practice"
+        title={tr("Practice")}
         tab="practice"
         back="/practice"
         showSettings={false}
         actions={
           <Link href="/" className="o-btn o-btn-s o-btn-block">
-            Back to Today
-          </Link>
+            {tr("Back to Today")}</Link>
         }
       >
         <div className="o-page o-narrow" data-testid="session-done">
@@ -180,8 +188,8 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
             <span className="o-hero-mark">
               <Icon name="logo" style={{ width: "2em", height: "2em" }} />
             </span>
-            <h1 className="o-h1">Session complete</h1>
-            <p className="o-help">You practiced {results.length} answers.</p>
+            <h1 className="o-h1">{tr("Session complete")}</h1>
+            <p className="o-help">{tr("You practiced {count} answers.", { count: results.length })}</p>
           </div>
           <div className="o-grid3">
             <div className="o-card" style={{ gap: ".25em" }}>
@@ -190,35 +198,32 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
               </div>
               <span className="o-tag o-tag-ok" style={{ alignSelf: "flex-start" }}>
                 <Icon name="check" />
-                Got it
-              </span>
+                {tr("Got it")}</span>
             </div>
             <div className="o-card" style={{ gap: ".25em" }}>
               <div className="o-count-n" data-testid="count-again">
                 {again}
               </div>
               <span className="o-tag o-tag-n" style={{ alignSelf: "flex-start" }}>
-                Again
-              </span>
+                {tr("Again")}</span>
             </div>
             <div className="o-card" style={{ gap: ".25em" }}>
               <div className="o-count-n" data-testid="count-unsure">
                 {unsure}
               </div>
               <span className="o-tag o-tag-warn" style={{ alignSelf: "flex-start" }}>
-                Not sure
-              </span>
+                {tr("Not sure")}</span>
             </div>
           </div>
-          {results.some((r) => r.r === "choice") && <p className="o-meta">Multiple-choice answers aren’t counted as recall.</p>}
-          <p className="o-help">Missed answers come back sooner.</p>
+          {results.some((r) => r.r === "choice") && <p className="o-meta">{tr("Multiple-choice answers aren’t counted as recall.")}</p>}
+          <p className="o-help">{tr("Missed answers come back sooner.")}</p>
           {showNext && (
             <div className="o-card o-card-guide">
-              <div className="o-meta">Next in today’s plan · about 3 min</div>
-              <div className="o-h2">{writing ? "Writing: one sentence" : "Reading: one sentence"}</div>
-              <div>Up to three tries at the interview.</div>
+              <div className="o-meta">{tr("Next in today’s plan · about 3 min")}</div>
+              <div className="o-h2">{writing ? tr("Writing: one sentence") : tr("Reading: one sentence")}</div>
+              <div>{tr("Up to three tries at the interview.")}</div>
               <Link href={writing ? "/interview/writing" : "/interview/reading"} className="o-btn o-btn-p" style={{ alignSelf: "flex-start" }}>
-                {writing ? "Start writing practice" : "Start reading practice"}
+                {writing ? tr("Start writing practice") : tr("Start reading practice")}
               </Link>
             </div>
           )}
@@ -228,79 +233,83 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
   }
 
   if (!q) return null;
+  const bn = banglaQuestion(q);
   const conf = confirmed.find((c) => c.questionId === q.id) ?? null;
   const varies = Boolean(q.dynamic);
   const saved = bookmarks.has(q.id);
-  const answerHead = q.requiredCount > 1 ? `Accepted answers · give ${q.requiredCount}` : q.answers.length > 1 ? "Accepted answers · any one is enough" : "Accepted answer";
+  const answerHead = q.requiredCount > 1 ? tr("Accepted answers · give {count}", { count: q.requiredCount }) : q.answers.length > 1 ? tr("Accepted answers · any one is enough") : tr("Accepted answer");
   const stateName = s.profile.state;
   const variesText = stateName === "DC" ? "In D.C., answer as the official list says for the District." : stateName ? `Check the current answer for your state (${stateName}) on an official site.` : "Add your state in Settings, then check its official website.";
   const src = guide.sources[s.route.src];
-  const srcLabel = q.bank === "2008" ? "From the 2008 list" : "From the 2025 list";
+  const srcLabel = q.bank === "2008" ? tr("From the 2008 list") : tr("From the 2025 list");
 
   const actions = (
     <>
       {!revealed && !isChoice && (
         <button className="o-btn o-btn-p o-btn-lg o-btn-block" type="button" onClick={() => setRevealed(true)} data-testid="reveal">
-          Show answer
-        </button>
+          {tr("Show answer")}</button>
       )}
       {revealed && (!isChoice || varies) && (
         <>
           <div className="o-meta" style={{ textAlign: "center" }}>
-            How did you do, honestly?
-          </div>
+            {tr("How did you do, honestly?")}</div>
           <div className="o-actions-row">
             <button className="o-btn o-btn-p o-btn-col" type="button" onClick={() => grade("got")} disabled={busy} data-testid="grade-got">
-              <Icon name="check" />I got it
-            </button>
+              <Icon name="check" />{tr("I got it")}</button>
             <button className="o-btn o-btn-n o-btn-col" type="button" onClick={() => grade("again")} disabled={busy} data-testid="grade-again">
               <Icon name="again" />
-              Review again
-            </button>
+              {tr("Review again")}</button>
             <button className="o-btn o-btn-n o-btn-col" type="button" onClick={() => grade("unsure")} disabled={busy} data-testid="grade-unsure">
               <Icon name="flag" />
-              Not sure
-            </button>
+              {tr("Not sure")}</button>
           </div>
         </>
       )}
       {revealed && isChoice && !varies && (
         <button className="o-btn o-btn-p o-btn-lg o-btn-block" type="button" onClick={choiceNext} data-testid="choice-next">
-          Next question
-        </button>
+          {tr("Next question")}</button>
       )}
       {!revealed && isChoice && (
         <button className="o-btn o-btn-n o-btn-block" type="button" onClick={() => setRevealed(true)}>
-          Show the answer guidance
-        </button>
+          {tr("Show the answer guidance")}</button>
       )}
     </>
   );
 
   return (
-    <Screen title="Practice" tab="practice" back={() => setSheet("end")} backLabel="End session" showTabs={false} showSettings={false} actions={actions}>
+    <Screen title={tr("Practice")} tab="practice" back={() => setSheet("end")} backLabel={tr("End session")} showTabs={false} showSettings={false} actions={actions}>
       <div className="o-page o-narrow">
         <div className="o-row-between" style={{ alignItems: "flex-end" }}>
           <div className="o-stack-s o-grow">
             <span className="o-meta" data-testid="q-position">
-              Question {i + 1} of {queue.length}
+              {tr("Question {current} of {total}", { current: i + 1, total: queue.length })}
             </span>
             <Steps count={queue.length} current={i} full />
           </div>
           <span className="o-tag o-tag-n" style={{ whiteSpace: "normal", textAlign: "right", maxWidth: "50%" }}>
-            {q.subsection}
+            {tr(q.subsection)}
           </span>
         </div>
         {isChoice && (
           <div className="o-card o-card-amber" style={{ padding: ".625em .875em", gap: ".25em" }}>
-            <div className="o-strong">Multiple choice · not counted as recall</div>
+            <div className="o-strong">{tr("Multiple choice · not counted as recall")}</div>
           </div>
         )}
         <section className="o-card">
-          <p className="o-q" data-testid="q-text">
+          <p className="o-q" lang="en" data-testid="q-text">
             {q.prompt}
           </p>
           {q.note && <p className="o-meta">{q.note}</p>}
+          {language === "bn" && (
+            <div className="o-bangla-meaning" lang="bn">
+              {bn ? <>
+                {!translationShown && <button type="button" className="o-btn o-btn-s" data-testid="show-bangla" onClick={() => { setTranslationShown(true); if (!revealed) setTranslationHinted(true); }}>{tr("Show Bangla meaning")}</button>}
+                {translationShown && <div data-testid="bangla-question"><p className="o-strong">{bn.prompt}</p><p className="o-meta">{tr("Bangla study translation · not expert-reviewed")}</p></div>}
+                {translationHinted && <p className="o-meta" role="status">{tr("Translation shown. This attempt counts as assisted practice.")}</p>}
+              </> : <p className="o-meta">{tr("Bangla meaning is not available for this question yet. Continue with the official English.")}</p>}
+            </div>
+          )}
+
           <div className="o-row-wrap">
             <ListenButton text={q.prompt} rate={s.profile.audioRate} />
             <button
@@ -317,20 +326,20 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
               data-testid="save-question"
             >
               <Icon name="save" style={saved ? { fill: "currentColor" } : undefined} />
-              {saved ? "Saved" : "Save"}
+              {saved ? tr("Saved") : tr("Save")}
             </button>
           </div>
           {!isChoice && !revealed && (
             <div>
               <label className="o-label" htmlFor="q-attempt">
-                Your answer <span className="o-meta">(optional)</span>
+                {tr("Your answer")}<span className="o-meta">{tr("(optional)")}</span>
               </label>
-              <textarea id="q-attempt" className="o-input" value={attempt} onChange={(e) => setAttempt(e.target.value)} placeholder="Say it out loud, or type it here" />
+              <textarea id="q-attempt" className="o-input" value={attempt} onChange={(e) => setAttempt(e.target.value)} placeholder={tr("Say it out loud, or type it here")} />
             </div>
           )}
           {isChoice && !varies && mc && (
             <fieldset style={{ border: 0, margin: 0, padding: 0 }} className="o-stack-s">
-              <legend className="o-label">Choose one</legend>
+              <legend className="o-label">{tr("Choose one")}</legend>
               {mc.options.map((opt) => {
                 const correct = opt === mc.correct;
                 const on = choice === opt;
@@ -338,8 +347,8 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
                   <label key={opt} className={`o-opt ${revealed ? (correct ? "o-opt-on" : "") : on ? "o-opt-on" : ""}`}>
                     <input type="radio" name="q-choice" checked={on} disabled={revealed} onChange={() => pickChoice(opt)} />
                     <span className="o-grow">{opt}</span>
-                    {revealed && correct && <span className="o-tag o-tag-ok">Correct answer</span>}
-                    {revealed && on && !correct && <span className="o-tag o-tag-n">Your choice</span>}
+                    {revealed && correct && <span className="o-tag o-tag-ok">{tr("Correct answer")}</span>}
+                    {revealed && on && !correct && <span className="o-tag o-tag-n">{tr("Your choice")}</span>}
                   </label>
                 );
               })}
@@ -347,8 +356,7 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
           )}
           {isChoice && varies && !revealed && (
             <div className="o-card o-card-amber" style={{ padding: ".625em .875em" }}>
-              No choices: the answer depends on where you live.
-            </div>
+              {tr("No choices: the answer depends on where you live.")}</div>
           )}
         </section>
         {revealed && (
@@ -356,13 +364,14 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
             {!varies && (
               <>
                 <div className="o-meta">{answerHead}</div>
-                <ul className="o-row-wrap">
+                <ul className="o-row-wrap" lang="en">
                   {q.answers.map((a) => (
                     <li key={a.text} className="o-chip" title={a.note}>
                       {a.text}
                     </li>
                   ))}
                 </ul>
+                {language === "bn" && bn && <div lang="bn" data-testid="bangla-answers"><p className="o-meta">{tr("Bangla study translation · not expert-reviewed")}</p><ul className="o-stack-xs">{bn.answers.map((answer, index) => <li key={index}>{answer}</li>)}</ul></div>}
               </>
             )}
             {varies && (
@@ -381,18 +390,16 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
             )}
             {attempt && !isChoice && (
               <div>
-                <span className="o-meta">You wrote:</span> {attempt}
+                <span className="o-meta">{tr("You wrote:")}</span> {attempt}
               </div>
             )}
             <div className="o-row-wrap" style={{ justifyContent: "space-between" }}>
               <span className="o-meta">{srcLabel}</span>
               <span className="o-row">
                 <button className="o-btn o-btn-g" type="button" onClick={() => setSheet("source")}>
-                  Source and details
-                </button>
+                  {tr("Source and details")}</button>
                 <button className="o-btn o-btn-g" type="button" onClick={() => setSheet("report")}>
-                  Report an issue
-                </button>
+                  {tr("Report an issue")}</button>
               </span>
             </div>
           </section>
@@ -400,7 +407,7 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
       </div>
 
       {sheet === "source" && (
-        <Sheet title="Source and details" onClose={() => setSheet(null)}>
+        <Sheet title={tr("Source and details")} onClose={() => setSheet(null)}>
           <p>{q.prompt}</p>
           <div className={`o-card ${getPack(q.bank).review.humanReviewed ? "o-card-guide" : "o-card-amber"}`} style={{ gap: ".25em" }}>
             <div className="o-strong">{getPack(q.bank).review.humanReviewed ? "Official wording · machine-checked and expert-reviewed" : "Official wording · machine-checked, not yet expert-reviewed"}</div>
@@ -417,7 +424,7 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
       )}
       {sheet === "report" && <ReportSheet questionId={q.id} packVersion={getPack(q.bank).version} onDone={() => setSheet("reportDone")} onClose={() => setSheet(null)} />}
       {sheet === "reportDone" && (
-        <Sheet title="Report an issue" onClose={() => setSheet(null)}>
+        <Sheet title={tr("Report an issue")} onClose={() => setSheet(null)}>
           <div className="o-card o-card-ok">
             <div className="o-row o-strong" style={{ color: "var(--fo)" }}>
               <Icon name="check" />
@@ -431,15 +438,13 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
         </Sheet>
       )}
       {sheet === "end" && (
-        <Sheet title="End this session?" onClose={() => setSheet(null)}>
-          <p>Marked answers are saved.</p>
+        <Sheet title={tr("End this session?")} onClose={() => setSheet(null)}>
+          <p>{tr("Marked answers are saved.")}</p>
           <div className="o-actions-2">
             <button className="o-btn o-btn-n" type="button" onClick={() => setSheet(null)}>
-              Keep going
-            </button>
+              {tr("Keep going")}</button>
             <button className="o-btn o-btn-p" type="button" onClick={endSession} data-testid="end-session">
-              End session
-            </button>
+              {tr("End session")}</button>
           </div>
         </Sheet>
       )}
@@ -451,6 +456,7 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
 const REPORT_REASONS = ["The answer looks wrong", "The answer is out of date", "Audio doesn’t match the text", "Translation problem", "Something else"];
 
 function ReportSheet({ questionId, packVersion, onDone, onClose }: { questionId: string; packVersion: string; onDone: () => void; onClose: () => void }) {
+  const { tr } = useI18n();
   const [reason, setReason] = useState("");
   const [text, setText] = useState("");
   const [err, setErr] = useState(false);
@@ -460,7 +466,7 @@ function ReportSheet({ questionId, packVersion, onDone, onClose }: { questionId:
     onDone();
   };
   return (
-    <Sheet title="Report an issue" onClose={onClose}>
+    <Sheet title={tr("Report an issue")} onClose={onClose}>
       <p className="o-help">Reports stay on this device until you export or sync them.</p>
       <fieldset style={{ border: 0, margin: 0, padding: 0 }} className="o-stack-s">
         <legend className="o-label">What’s the problem?</legend>
@@ -482,7 +488,7 @@ function ReportSheet({ questionId, packVersion, onDone, onClose }: { questionId:
       {err && <ErrorLine>Choose one problem so we know what to check.</ErrorLine>}
       <div>
         <label className="o-label" htmlFor="rep-text">
-          Details <span className="o-meta">(optional)</span>
+          Details <span className="o-meta">{tr("(optional)")}</span>
         </label>
         <textarea id="rep-text" className="o-input" value={text} onChange={(e) => setText(e.target.value.slice(0, 300))} maxLength={300} placeholder="Don’t include personal information" />
         <div className="o-meta" style={{ marginTop: ".25em" }}>
@@ -497,6 +503,7 @@ function ReportSheet({ questionId, packVersion, onDone, onClose }: { questionId:
 }
 
 function ConfirmDynamicSheet({ question, initial, today, onClose }: { question: Question; initial: ConfirmedDynamicAnswer | null; today: string; onClose: () => void }) {
+  const { tr } = useI18n();
   const [answer, setAnswer] = useState(initial?.answer ?? "");
   const [region, setRegion] = useState(initial?.region ?? (question.dynamic?.scope === "federal" ? "United States" : ""));
   const [date, setDate] = useState(initial?.confirmedOn ?? today);
@@ -530,11 +537,9 @@ function ConfirmDynamicSheet({ question, initial, today, onClose }: { question: 
       {err && <ErrorLine>{err}</ErrorLine>}
       <div className="o-actions-2">
         <button className="o-btn o-btn-n" type="button" onClick={onClose}>
-          Cancel
-        </button>
+          {tr("Cancel")}</button>
         <button className="o-btn o-btn-p" type="button" onClick={save} data-testid="save-dynamic">
-          Save
-        </button>
+          {tr("Save")}</button>
       </div>
     </Sheet>
   );

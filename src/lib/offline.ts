@@ -1,5 +1,8 @@
 "use client";
 
+/** Keep in step with public/sw.js; an older download must not be advertised as current. */
+export const OFFLINE_CACHE_VERSION = "oathsteps-v4";
+
 export type DownloadResult = { ok: true; cached: number } | { ok: false; error: string };
 
 /** Ask the service worker to cache the app shell and content for offline use. Resolves with what actually happened. */

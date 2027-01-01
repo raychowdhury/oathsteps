@@ -30,6 +30,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --prod --audit-level=high
       - run: pnpm db:generate
+      - run: node scripts/localization.mjs --check
       - run: pnpm content:validate
       - run: pnpm typecheck
       - run: pnpm lint

@@ -19,6 +19,7 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 0) {
             Page {
+                StudyLanguagePicker()
                 Image(systemName: "stairs")
                     .font(.system(size: 34, weight: .bold))
                     .foregroundStyle(.white)
@@ -27,28 +28,28 @@ struct WelcomeView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 8) {
                     Text("OathSteps").font(.largeTitle.weight(.bold)).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
-                    Text("Practice. Prepare. Track your journey.").font(.title3.weight(.semibold)).foregroundStyle(OS.tealStrong)
-                    Text("Study for your citizenship interview. Not affiliated with USCIS.").foregroundStyle(OS.muted)
+                    Text(model.tr("Practice. Prepare. Track your journey.")).font(.title3.weight(.semibold)).foregroundStyle(OS.tealStrong)
+                    Text(model.tr("Study for your citizenship interview. Not affiliated with USCIS.")).foregroundStyle(OS.muted)
                 }
                 VStack(alignment: .leading, spacing: 16) {
-                    feature("sun.max", "A short daily plan", "About 10 minutes")
-                    feature("bubble.left", "Practice like the interview", "Answer aloud, from memory")
-                    feature("stairs", "Track your steps", "Your dates and checklist")
+                    feature("sun.max", model.tr("A short daily plan"), model.tr("About 10 minutes"))
+                    feature("bubble.left", model.tr("Practice like the interview"), model.tr("Answer aloud, from memory"))
+                    feature("stairs", model.tr("Track your steps"), model.tr("Your dates and checklist"))
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("No account needed", systemImage: "lock").font(.body.weight(.semibold)).foregroundStyle(OS.ink)
-                    Text("We never ask for your SSN, A-Number, ID or USCIS password.").foregroundStyle(OS.ink)
+                    Label(model.tr("No account needed"), systemImage: "lock").font(.body.weight(.semibold)).foregroundStyle(OS.ink)
+                    Text(model.tr("We never ask for your SSN, A-Number, ID or USCIS password.")).foregroundStyle(OS.ink)
                 }
                 .card(.guide)
                 HStack(spacing: 4) {
-                    ExternalLink(title: "Privacy notice", url: AppConfig.privacyURL)
+                    ExternalLink(title: model.tr("Privacy notice"), url: AppConfig.privacyURL)
                     Text("·").foregroundStyle(OS.muted)
-                    ExternalLink(title: "Terms of use", url: AppConfig.termsURL)
+                    ExternalLink(title: model.tr("Terms of use"), url: AppConfig.termsURL)
                 }
             }
             ActionBar {
-                Button("Start studying", action: onStart).buttonStyle(.primary).accessibilityIdentifier("start-setup")
-                Button("Explore with a demo learner’s history") { model.loadDemo() }.buttonStyle(.ghost).accessibilityIdentifier("load-demo")
+                Button(model.tr("Start studying"), action: onStart).buttonStyle(.primary).accessibilityIdentifier("start-setup")
+                Button(model.tr("Explore with a demo learner’s history")) { model.loadDemo() }.buttonStyle(.ghost).accessibilityIdentifier("load-demo")
             }
         }
         .background(OS.bg)
@@ -58,8 +59,8 @@ struct WelcomeView: View {
         HStack(spacing: 12) {
             IconTile(systemImage: icon)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(OS.ink)
-                Text(sub).font(.subheadline).foregroundStyle(OS.muted)
+                Text(model.tr(title)).font(.body.weight(.semibold)).foregroundStyle(OS.ink)
+                Text(model.tr(sub)).font(.subheadline).foregroundStyle(OS.muted)
             }
         }
         .accessibilityElement(children: .combine)
@@ -92,9 +93,9 @@ struct SetupView: View {
                 } label: {
                     Image(systemName: "chevron.left").font(.title3.weight(.semibold)).frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("Back")
+                .accessibilityLabel(model.tr("Back"))
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Set up · step \(step) of 5").font(.meta).foregroundStyle(OS.muted)
+                    Text(model.tr("Set up · step {step} of 5", ["step": model.number(step)])).font(.meta).foregroundStyle(OS.muted)
                     StepsBar(count: 5, current: step - 1)
                 }
             }
@@ -111,9 +112,9 @@ struct SetupView: View {
                 }
             }
             ActionBar {
-                Button(step == 5 ? "Start practicing" : "Continue", action: next).buttonStyle(.primary).accessibilityIdentifier("setup-next")
+                Button(step == 5 ? model.tr("Start practicing") : model.tr("Continue"), action: next).buttonStyle(.primary).accessibilityIdentifier("setup-next")
                 if step == 3 || step == 4 {
-                    Button("Skip for now") {
+                    Button(model.tr("Skip for now")) {
                         if step == 3 { interview = ""; interviewError = "" }
                         step += 1
                     }
@@ -138,56 +139,42 @@ struct SetupView: View {
 
     private var language: some View {
         VStack(alignment: .leading, spacing: 16) {
-            heading("Which language helps you study?", "Questions stay in English, like the interview. Help uses your language.")
-            Text("Study language").font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
-            ForEach([("English", ""), ("Español", "Spanish · not yet available"), ("中文", "Chinese · not yet available"), ("Tiếng Việt", "Vietnamese · not yet available"), ("Tagalog", "not yet available"), ("বাংলা", "Bengali · not yet available")], id: \.0) { lang in
-                let on = lang.1.isEmpty
-                HStack(spacing: 12) {
-                    Image(systemName: on ? "largecircle.fill.circle" : "circle").foregroundStyle(on ? OS.teal : OS.control)
-                    Text(lang.0).font(.body.weight(.semibold)).foregroundStyle(on ? OS.ink : OS.muted)
-                    Text(lang.1).font(.meta).foregroundStyle(OS.muted)
-                    Spacer()
-                }
-                .padding(14)
-                .background(on ? OS.tealSoft : OS.surface, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? OS.teal : OS.line, lineWidth: 1.5))
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-            Text("Help is in English only until a reviewed translation is ready.").font(.meta).foregroundStyle(OS.muted)
+            heading(model.tr("Which language helps you study?"), model.tr("Questions stay in English, like the interview. Help uses your language."))
+            StudyLanguagePicker()
+
         }
     }
 
     private var filingStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            heading("When did you file Form N-400?", "It decides your civics test. It’s on your receipt notice (I-797C).")
+            heading(model.tr("When did you file Form N-400?"), model.tr("It decides your civics test. It’s on your receipt notice (I-797C)."))
             if !unsure {
-                DateOnlyField(label: "Filing date", value: $filing, help: "Month, day and year.", maximum: today, error: filingError)
+                DateOnlyField(label: model.tr("Filing date"), value: $filing, help: model.tr("Month, day and year."), maximum: today, error: filingError)
                     .onChange(of: filing) { filingError = "" }
             }
-            Toggle(isOn: $unsure) { Text("I’m not sure").font(.body.weight(.semibold)) }
+            Toggle(isOn: $unsure) { Text(model.tr("I’m not sure")).font(.body.weight(.semibold)) }
                 .toggleStyle(CheckToggle())
                 .onChange(of: unsure) { filingError = "" }
             if preview.key != .none { RouteCard(route: preview) }
             if unsure {
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Test version not chosen yet", systemImage: "flag").font(.body.weight(.semibold)).foregroundStyle(OS.amber)
-                    Text("Before Oct 20, 2025: 2008 test. On or after: 2025 test.").foregroundStyle(OS.ink)
+                    Label(model.tr("Test version not chosen yet"), systemImage: "flag").font(.body.weight(.semibold)).foregroundStyle(OS.amber)
+                    Text(model.tr("Before Oct 20, 2025: 2008 test. On or after: 2025 test.")).foregroundStyle(OS.ink)
                 }
                 .card(.amber)
                 .accessibilityIdentifier("route-none")
             }
-            Text("Rules checked Oct 5, 2026. Confirm before your interview.").font(.meta).foregroundStyle(OS.muted)
+            Text(model.tr("Rules checked Oct 5, 2026. Confirm before your interview.")).font(.meta).foregroundStyle(OS.muted)
         }
     }
 
     private var placeStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            heading("Where you live and your interview", "Both optional.")
+            heading(model.tr("Where you live and your interview"), model.tr("Both optional."))
             VStack(alignment: .leading, spacing: 6) {
-                Text("State or territory (optional)").font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
-                Picker("State or territory", selection: $stateCode) {
-                    Text("Choose one (optional)").tag("")
+                Text(model.tr("State or territory (optional)")).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
+                Picker(model.tr("State or territory"), selection: $stateCode) {
+                    Text(model.tr("Choose one (optional)")).tag("")
                     ForEach(US_STATES) { Text($0.name).tag($0.code) }
                 }
                 .pickerStyle(.menu)
@@ -196,24 +183,24 @@ struct SetupView: View {
                 .background(OS.surface, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(OS.control, lineWidth: 1.5))
             }
-            DateOnlyField(label: "Interview date (optional)", value: $interview, help: "From your interview notice.", error: interviewError)
+            DateOnlyField(label: model.tr("Interview date (optional)"), value: $interview, help: model.tr("From your interview notice."), error: interviewError)
                 .onChange(of: interview) { interviewError = "" }
         }
     }
 
     private var exceptionsStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            heading("Exceptions and special consideration", "OathSteps can’t decide if these apply to you.")
+            heading(model.tr("Exceptions and special consideration"), model.tr("OathSteps can’t decide if these apply to you."))
             VStack(alignment: .leading, spacing: 10) {
-                Text("65/20 special consideration").font(.h2).foregroundStyle(OS.ink)
-                Text("65+ and a resident 20+ years when you filed: 20 questions, 10 asked, 6 to pass.").foregroundStyle(OS.ink)
-                Toggle(isOn: $s6520) { Text("Use the 65/20 format (my choice)") }.toggleStyle(CheckToggle())
+                Text(model.tr("65/20 special consideration")).font(.h2).foregroundStyle(OS.ink)
+                Text(model.tr("65+ and a resident 20+ years when you filed: 20 questions, 10 asked, 6 to pass.")).foregroundStyle(OS.ink)
+                Toggle(isOn: $s6520) { Text(model.tr("Use the 65/20 format (my choice)")) }.toggleStyle(CheckToggle())
                 ExternalLink(title: "8 CFR Part 312: educational requirements", url: "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-C/part-312")
             }
             .card()
             VStack(alignment: .leading, spacing: 10) {
-                Text("English exceptions").font(.h2).foregroundStyle(OS.ink)
-                Text("50/20 or 55/15: no English test, civics still required. Disability: Form N-648.").foregroundStyle(OS.ink)
+                Text(model.tr("English exceptions")).font(.h2).foregroundStyle(OS.ink)
+                Text(model.tr("50/20 or 55/15: no English test, civics still required. Disability: Form N-648.")).foregroundStyle(OS.ink)
                 ExternalLink(title: "USCIS: Form N-648 fact sheet (PDF)", url: "https://www.uscis.gov/sites/default/files/document/fact-sheets/FactSheet_N-648_MedCertForDisabilityExceptions.pdf")
             }
             .card()
@@ -222,38 +209,38 @@ struct SetupView: View {
 
     private var summaryStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            heading("Check your study path", "Change anything that looks wrong.")
+            heading(model.tr("Check your study path"), model.tr("Change anything that looks wrong."))
             VStack(spacing: 0) {
-                summaryRow("Study language", "English", to: 1, label: "Change study language")
+                summaryRow(model.tr("Study language"), model.data.profile.studyLanguage == .bn ? "বাংলা · প্রিভিউ" : "English", to: 1, label: model.tr("Change study language"))
                 Divider()
-                summaryRow("Civics test", preview.key == .none ? "Not chosen yet" : "\(preview.name)\(!filing.isEmpty && !unsure ? " · filed \(fmtDate(filing))" : "")", to: 2, label: "Change filing date and test")
+                summaryRow(model.tr("Civics test"), preview.key == .none ? model.tr("Not chosen yet") : "\(preview.name)\(!filing.isEmpty && !unsure ? " · filed \(fmtDate(filing))" : "")", to: 2, label: model.tr("Change filing date and test"))
                 Divider()
-                summaryRow("State or territory", stateName(stateCode) ?? "Not added", to: 3, label: "Change state")
+                summaryRow(model.tr("State or territory"), stateName(stateCode) ?? model.tr("Not added"), to: 3, label: model.tr("Change state"))
                 Divider()
-                summaryRow("Interview date", interview.isEmpty ? "Not added" : fmtDate(interview), to: 3, label: "Change interview date")
+                summaryRow(model.tr("Interview date"), interview.isEmpty ? model.tr("Not added") : fmtDate(interview), to: 3, label: model.tr("Change interview date"))
             }
             .card(padding: 14)
-            if preview.key == .none { Text("Add your filing date later in Settings.").card(.amber) }
-            Text("Saved on this device only.").font(.meta).foregroundStyle(OS.muted)
+            if preview.key == .none { Text(model.tr("Add your filing date later in Settings.")).card(.amber) }
+            Text(model.tr("Saved on this device only.")).font(.meta).foregroundStyle(OS.muted)
         }
     }
 
     private func summaryRow(_ k: String, _ v: String, to: Int, label: String) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(k).font(.meta).foregroundStyle(OS.muted)
-                Text(v).font(.body.weight(.semibold)).foregroundStyle(OS.ink)
+                Text(model.tr(k)).font(.meta).foregroundStyle(OS.muted)
+                Text(model.tr(v)).font(.body.weight(.semibold)).foregroundStyle(OS.ink)
             }
             Spacer()
-            Button("Change") { step = to }.buttonStyle(.ghost).accessibilityLabel(label)
+            Button(model.tr("Change")) { step = to }.buttonStyle(.ghost).accessibilityLabel(label)
         }
         .padding(.vertical, 8)
     }
 
     private func heading(_ title: String, _ help: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
-            Text(help).foregroundStyle(OS.muted)
+            Text(model.tr(title)).font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
+            Text(model.tr(help)).foregroundStyle(OS.muted)
         }
     }
 
@@ -266,7 +253,8 @@ struct SetupView: View {
             if !e.isEmpty { filingError = e; return }
             step = 3
         case 3:
-            let e = validateInterviewDate(interview, filing: unsure ? nil : filing)
+            let raw = validateInterviewDate(interview, filing: unsure ? nil : filing)
+            let e = !raw.isEmpty && !filing.isEmpty && interview < filing ? model.tr("Your interview can’t be before your filing date ({date}).", ["date": model.studyDate(filing)]) : model.tr(raw)
             if !e.isEmpty { interviewError = e; return }
             step = 4
         case 5:
@@ -289,21 +277,22 @@ struct SetupView: View {
             if !interview.isEmpty { d.setJourneySlot(.interview, Slot(status: interview >= t ? "scheduled" : "attended", date: interview)) }
             if !unsure && !filing.isEmpty { d.setChecklist(ChecklistEntry(itemId: "path", completedAt: nowIso(), remind: false)) }
         }
-        model.say("You’re set. Your study path is saved on this device.")
+        model.say(model.tr("You’re set. Your study path is saved on this device."))
     }
 }
 
 /// The study path card shown when a filing date decides the test.
 struct RouteCard: View {
+    @Environment(AppModel.self) private var model
     let route: Route
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Your study path").font(.meta).foregroundStyle(OS.muted)
-            Text(route.name).font(.h2).foregroundStyle(OS.ink)
+            Text(model.tr("Your study path")).font(.meta).foregroundStyle(OS.muted)
+            Text(model.tr(route.name)).font(.h2).foregroundStyle(OS.ink)
             ForEach(route.lines, id: \.self) { l in
-                Label(l, systemImage: "checkmark").foregroundStyle(OS.ink)
+                Label(model.tr(l), systemImage: "checkmark").foregroundStyle(OS.ink)
             }
-            Text(route.reason).foregroundStyle(OS.muted)
+            Text(model.tr(route.reason)).foregroundStyle(OS.muted)
         }
         .card(.guide)
         .accessibilityElement(children: .combine)

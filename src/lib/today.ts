@@ -1,9 +1,12 @@
 "use client";
+import { studyDate } from "@/i18n/format";
+import { translate } from "@/i18n/translate";
 import { daysBetween, todayDateOnly } from "@/domain/dates";
 import { scheduledInterview, upNext, type Journey } from "@/domain/journey";
 import { dueToday, isWeak } from "@/domain/scheduler";
 import type { EnglishTaskRecord, ReviewState, StudyProfile } from "@/domain/types";
 import { fmtDate } from "@/domain/validation";
+import { OFFLINE_CACHE_VERSION } from "./offline";
 import type { Question } from "./content";
 import { practiceQuestions, routeForProfile, type Route } from "./path";
 import { getDayProgress, getJourney, getMeta, getProfile, getSessions, listBookmarks, listEnglishTasks, listMocks, listReviewStates, type DayProgress } from "./store/repo";
@@ -48,10 +51,10 @@ export async function loadSnapshot(): Promise<Snapshot> {
     getDayProgress(today),
     getSessions(),
     getMeta<boolean>("illustrative"),
-    getMeta<{ at: string }>("offlineDownload"),
+    getMeta<{ at: string; cacheVersion?: string }>("offlineDownload"),
   ]);
   const route = routeForProfile(profile);
-  return { today, profile, route, questions: practiceQuestions(route), reviewStates, bookmarks, english, mocks, journey, day, sessions, demo: Boolean(demo), downloaded: Boolean(downloaded) };
+  return { today, profile, route, questions: practiceQuestions(route), reviewStates, bookmarks, english, mocks, journey, day, sessions, demo: Boolean(demo), downloaded: downloaded?.cacheVersion === OFFLINE_CACHE_VERSION };
 }
 
 export function inBank(s: Snapshot): Set<string> {
@@ -117,6 +120,11 @@ export function planTasks(s: Snapshot): PlanTask[] {
   if (pc.nNew > 0 || td.fresh) tasks.push({ key: "fresh", title: `Learn ${pc.nNew || "a few"} new question${pc.nNew === 1 ? "" : "s"}`, why: s.sessions > 0 ? "Small sets are easier" : "You’ll review them tomorrow", time: pc.nNew > 3 ? "About 6 min" : "About 4 min", mins: pc.nNew > 3 ? 6 : 4, done: td.fresh });
   const w = suggestWriting(s);
   tasks.push({ key: "english", title: w ? "Writing: one sentence" : "Reading: one sentence", why: w ? "Last try had a difference" : "Part of the interview", time: "About 3 min", mins: 3, done: td.english });
+  if (s.profile.studyLanguage === "bn") return tasks.map((task) => {
+    const n = task.key === "review" ? pc.due : pc.nNew;
+    const title = task.key === "english" ? translate(task.title, "bn") : translate(task.key === "review" ? (n ? "Review {count} due questions" : "Review your due questions") : (n ? "Learn {count} new questions" : "Learn a few new questions"), "bn", { count: n });
+    return { ...task, title, why: translate(task.why, "bn"), time: translate(task.time, "bn") };
+  });
   return tasks;
 }
 
@@ -131,7 +139,8 @@ export function countdown(s: Snapshot): Countdown | null {
   if (!iv) return null;
   const dd = daysBetween(s.today, iv.date);
   const text = dd > 1 ? `Interview in ${dd} days` : dd === 1 ? "Interview tomorrow" : dd === 0 ? "Interview today" : "Your interview date has passed";
-  return { text, sub: `${fmtDate(iv.date)}${iv.rescheduled ? " · rescheduled" : ""} · entered by you`, date: iv.date };
+  const localizedText = s.profile.studyLanguage === "bn" ? dd > 1 ? translate("Interview in {count} days", "bn", { count: dd }) : translate(text, "bn") : text;
+  return { text: localizedText, sub: s.profile.studyLanguage === "bn" ? translate(iv.rescheduled ? "{date} · rescheduled · entered by you" : "{date} · entered by you", "bn", { date: studyDate(iv.date, "bn") }) : `${fmtDate(iv.date)}${iv.rescheduled ? " · rescheduled" : ""} · entered by you`, date: iv.date };
 }
 
 export function greeting(now = new Date()): string {
@@ -156,13 +165,14 @@ export function delayedRecalled(s: Snapshot): number {
 
 export function journeyNext(s: Snapshot): { title: string; sub: string; href: string } {
   const cd = countdown(s);
-  if (cd && daysBetween(s.today, cd.date) >= 0) return { title: `Next: interview on ${fmtDate(cd.date)}`, sub: "Read your notice", href: "/journey/guide?open=notice" };
+  if (cd && daysBetween(s.today, cd.date) >= 0) return { title: s.profile.studyLanguage === "bn" ? translate("Next: interview on {date}", "bn", { date: studyDate(cd.date, "bn") }) : `Next: interview on ${fmtDate(cd.date)}`, sub: "Read your notice", href: "/journey/guide?open=notice" };
   return { title: "Add dates as notices arrive", sub: "Journey and guide", href: "/journey" };
 }
 
 export function readinessTeaser(s: Snapshot): string {
   const enc = encountered(s);
   const bank = s.questions.length;
+  if (s.profile.studyLanguage === "bn") return enc ? translate("Seen {seen} of {total} · recalled after a gap {recalled} of {total}", "bn", { seen: enc, total: bank, recalled: delayedRecalled(s) }) : translate("No practice yet", "bn");
   return enc ? `Seen ${enc} of ${bank} · recalled after a gap ${delayedRecalled(s)} of ${bank}` : "No practice yet";
 }
 

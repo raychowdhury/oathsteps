@@ -19,6 +19,10 @@ OathSteps is a private educational tool. It is not affiliated with USCIS, does n
 
 `ios/` holds a native SwiftUI app with the same rules, content and screens: guest study on the device, mocks, interview English, journey and guide, readiness, local reminders, on-device speech, and optional accounts that sync with this server. See [ios/README.md](ios/README.md).
 
+## Bangla preview
+
+Choose **বাংলা · প্রিভিউ** on Welcome, in Setup, or in Settings. The first milestone adds Bangla navigation and onboarding, Today, language preferences, and bilingual recall for all 228 civics questions. Translations are drafts, not yet reviewed by a bilingual expert; other content falls back to English. See [docs/BANGLA.md](docs/BANGLA.md) for coverage, review, and the remaining phases.
+
 ## Quick start
 
 Requirements: Node 20.9+ (24 recommended), pnpm 10 (`corepack enable`).

@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/i18n/LanguageProvider";
 import { useState, useSyncExternalStore } from "react";
 import { needsHomeScreenTip, runningStandalone } from "@/lib/install";
 
@@ -19,6 +20,7 @@ function snapshot(): boolean {
  * so, and points to an account (sign up in Safari, sign in from the app) as the way to carry progress over.
  */
 export function InstallTip({ before = false }: { before?: boolean }) {
+  const { tr } = useI18n();
   const show = useSyncExternalStore(noop, snapshot, () => false);
   const [hidden, setHidden] = useState(false);
   if (!show || hidden) return null;
@@ -42,8 +44,7 @@ export function InstallTip({ before = false }: { before?: boolean }) {
           : "The Home Screen app starts empty. To bring your progress along, create a free account in Settings here, then sign in from the app."}
       </div>
       <button className="o-btn o-btn-s" type="button" onClick={dismiss} style={{ alignSelf: "flex-start" }}>
-        Got it
-      </button>
+        {tr("Got it")}</button>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { BanglaPreviewNotice, useI18n } from "@/i18n/LanguageProvider";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,6 +14,7 @@ import { countdown, greeting, journeyNext, lastEnglish, loadSnapshot, planTasks,
 import { useData } from "@/lib/store/useData";
 
 export default function TodayPage() {
+  const { tr, language } = useI18n();
   const router = useRouter();
   const { data: s, loading, error } = useData(loadSnapshot);
   const [sheet, setSheet] = useState<"filing" | "interview" | null>(null);
@@ -20,6 +22,7 @@ export default function TodayPage() {
   if (error || !s)
     return (
       <div className="o-page">
+        <BanglaPreviewNotice />
         <div className="o-card o-card-amber">
           <div className="o-strong">Local storage is unavailable</div>
           <div>OathSteps keeps your progress on this device, but the browser blocked storage. Try a normal (non-private) window. Details: {error}</div>
@@ -33,7 +36,7 @@ export default function TodayPage() {
   const studyDone = tasks.filter((t) => t.key !== "english").every((t) => t.done);
   const planDone = tasks.every((t) => t.done);
   const writing = suggestWriting(s);
-  const startLabel = planDone ? "Practice more" : studyDone ? (writing ? "Start writing practice" : "Start reading practice") : "Start today’s practice";
+  const startLabel = planDone ? tr("Practice more") : studyDone ? (writing ? tr("Start writing practice") : tr("Start reading practice")) : tr("Start today’s practice");
   const startHref = !studyDone || planDone ? "/practice/session?kind=daily" : writing ? "/interview/writing" : "/interview/reading";
   const cd = countdown(s);
   const unc = uncertainIds(s);
@@ -43,39 +46,39 @@ export default function TodayPage() {
   const pathTagCls = s.route.key === "none" ? "o-tag-warn" : "o-tag-t";
 
   const improve: { title: string; sub: string; icon: "flag" | "pencil" | "save"; amber?: boolean; href: string }[] = [];
-  if (unc.length) improve.push({ title: `Review ${unc.length} answer${unc.length === 1 ? "" : "s"} to try again`, sub: "Not sure or missed", icon: "flag", amber: true, href: "/practice/session?kind=weak" });
-  if (lastWr && lastWr.outcome !== "correct") improve.push({ title: "Writing: try one more sentence", sub: `Last try ${fmtLocalDay(lastWr.at)}: ${lastWr.text}`, icon: "pencil", href: "/interview/writing" });
-  if (saved.length) improve.push({ title: `${saved.length} saved question${saved.length === 1 ? "" : "s"}`, sub: "Saved by you", icon: "save", href: "/practice/session?kind=saved" });
+  if (unc.length) improve.push({ title: language === "bn" ? tr("Review {count} answers to try again", { count: unc.length }) : `Review ${unc.length} answer${unc.length === 1 ? "" : "s"} to try again`, sub: tr("Not sure or missed"), icon: "flag", amber: true, href: "/practice/session?kind=weak" });
+  if (lastWr && lastWr.outcome !== "correct") improve.push({ title: tr("Writing: try one more sentence"), sub: `Last try ${fmtLocalDay(lastWr.at)}: ${lastWr.text}`, icon: "pencil", href: "/interview/writing" });
+  if (saved.length) improve.push({ title: language === "bn" ? tr("{count} saved questions", { count: saved.length }) : `${saved.length} saved question${saved.length === 1 ? "" : "s"}`, sub: tr("Saved by you"), icon: "save", href: "/practice/session?kind=saved" });
 
   const startButton = (
     <Link href={startHref as never} className="o-btn o-btn-p o-btn-lg o-btn-block" data-testid="start-today">
-      {startLabel}
+      {tr(startLabel)}
     </Link>
   );
 
   return (
     <Screen title="OathSteps" tab="today" demo={s.demo} actions={<div className="o-phone">{startButton}</div>}>
       <div className="o-page">
+        <BanglaPreviewNotice />
         <div className="o-stack-s">
-          <h1 className="o-h1">{greeting()}</h1>
+          <h1 className="o-h1">{tr(greeting())}</h1>
           <div className="o-row-wrap">
             <button className={`o-tag ${pathTagCls}`} type="button" onClick={() => setSheet("filing")} data-testid="path-tag">
-              {s.route.short}
+              {tr(s.route.short)}
             </button>
-            <span className="o-meta">Saved on this device</span>
+            <span className="o-meta">{tr("Saved on this device")}</span>
           </div>
         </div>
         <InstallTip />
+        {language === "bn" && <section className="o-card o-card-guide"><h2 className="o-h2">{tr("Preview bilingual practice")}</h2><p>{tr("Try translated questions from your test list. This is study practice, not an official-format mock.")}</p><Link href="/practice/session?kind=bangla" className="o-btn o-btn-s" data-testid="start-bangla">{tr("Start practicing")}</Link></section>}
         {s.route.key === "none" && (
           <div className="o-card o-card-amber" data-testid="no-version">
             <div className="o-row o-strong" style={{ color: "var(--am)" }}>
               <Icon name="flag" />
-              Your test version isn’t set
-            </div>
-            <div>Add your filing date to get the right test. Until then, practice uses the 2025 list.</div>
+              {tr("Your test version isn’t set")}</div>
+            <div>{tr("Add your filing date to get the right test. Until then, practice uses the 2025 list.")}</div>
             <button className="o-btn o-btn-s" type="button" onClick={() => setSheet("filing")} style={{ alignSelf: "flex-start" }}>
-              Add filing date
-            </button>
+              {tr("Add filing date")}</button>
           </div>
         )}
         <div className="o-cols">
@@ -89,17 +92,15 @@ export default function TodayPage() {
                   <div className="o-h2">{cd.text}</div>
                   <div className="o-meta">{cd.sub}</div>
                 </div>
-                <button className="o-btn o-btn-g" type="button" onClick={() => setSheet("interview")} aria-label="Edit interview date">
-                  Edit
-                </button>
+                <button className="o-btn o-btn-g" type="button" onClick={() => setSheet("interview")} aria-label={tr("Edit interview date")}>
+                  {tr("Edit")}</button>
               </div>
             )}
             <section className="o-card" aria-labelledby="plan-h">
               <div className="o-sec-h">
                 <h2 id="plan-h" className="o-h2">
-                  Today’s practice
-                </h2>
-                <span className="o-meta">About {minutes} min</span>
+                  {tr("Today’s practice")}</h2>
+                <span className="o-meta">{tr("About {count} min", { count: minutes })}</span>
               </div>
               <ol className="o-stack">
                 {tasks.map((t, i) => (
@@ -107,7 +108,7 @@ export default function TodayPage() {
                     {t.done ? (
                       <span className="o-node o-node-done">
                         <Icon name="check" />
-                        <span className="o-sr">Done:</span>
+                        <span className="o-sr">{tr("Done:")}</span>
                       </span>
                     ) : (
                       <span className="o-node" style={{ fontWeight: 700, color: "var(--ink)" }}>
@@ -126,9 +127,8 @@ export default function TodayPage() {
                 <div className="o-card o-card-ok" style={{ padding: ".75em 1em" }}>
                   <div className="o-row o-strong" style={{ color: "var(--fo)" }}>
                     <Icon name="check" />
-                    Today’s plan is done
-                  </div>
-                  <div>Come back tomorrow for new reviews.</div>
+                    {tr("Today’s plan is done")}</div>
+                  <div>{tr("Come back tomorrow for new reviews.")}</div>
                 </div>
               )}
               <div className="o-desk" style={{ flexDirection: "column" }}>
@@ -139,9 +139,8 @@ export default function TodayPage() {
           <div className="o-stack">
             <section className="o-card" aria-labelledby="imp-h">
               <h2 id="imp-h" className="o-h2">
-                What to improve
-              </h2>
-              {improve.length === 0 && <p className="o-help">Nothing yet.</p>}
+                {tr("What to improve")}</h2>
+              {improve.length === 0 && <p className="o-help">{tr("Nothing yet.")}</p>}
               <div className="o-list">
                 {improve.map((it) => (
                   <Link key={it.title} href={it.href as never} className="o-libtn">
@@ -158,7 +157,7 @@ export default function TodayPage() {
                   </Link>
                 ))}
               </div>
-              {s.demo && <p className="o-meta">Demo history, not real results.</p>}
+              {s.demo && <p className="o-meta">{tr("Demo history, not real results.")}</p>}
             </section>
             <div className="o-card" style={{ gap: 0 }}>
               <Link href="/readiness" className="o-libtn">
@@ -167,8 +166,7 @@ export default function TodayPage() {
                 </span>
                 <span className="o-grow">
                   <span className="o-strong" style={{ display: "block" }}>
-                    Readiness details
-                  </span>
+                    {tr("Readiness details")}</span>
                   <span className="o-meta">{readinessTeaser(s)}</span>
                 </span>
                 <Icon name="chevronRight" />
@@ -179,9 +177,9 @@ export default function TodayPage() {
                 </span>
                 <span className="o-grow">
                   <span className="o-strong" style={{ display: "block" }}>
-                    {jn.title}
+                    {tr(jn.title)}
                   </span>
-                  <span className="o-meta">{jn.sub}</span>
+                  <span className="o-meta">{tr(jn.sub)}</span>
                 </span>
                 <Icon name="chevronRight" />
               </Link>

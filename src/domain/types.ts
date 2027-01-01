@@ -25,6 +25,10 @@ export interface PracticeAttempt {
   context: PracticeContext;
   mockId?: string;
   at: Instant;
+  /** Optional for older exports. A translation hint is always assisted practice. */
+  studyLanguage?: "en" | "bn";
+  translationShown?: boolean;
+  translationVersion?: string;
 }
 
 export interface ReviewState {
@@ -61,6 +65,8 @@ export interface EnglishTaskRecord {
 
 export interface StudyProfile {
   id: "local";
+  /** Bangla is an explicitly selected, unreviewed preview. */
+  studyLanguage: "en" | "bn";
   filingDate: DateOnly | null;
   filingDateUnknown: boolean;
   /** Learner says the 65/20 special consideration may apply. Not a determination. */

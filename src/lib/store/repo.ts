@@ -1,3 +1,4 @@
+import { studyLanguage } from "@/i18n/translate";
 import { emptyJourney, type Journey, type JourneyKey, type Slot } from "@/domain/journey";
 import type { MockState } from "@/domain/mock";
 import { applyAttempt, newReviewState } from "@/domain/scheduler";
@@ -10,6 +11,7 @@ export function defaultProfile(): StudyProfile {
   const t = nowIso();
   return {
     id: "local",
+    studyLanguage: "en",
     filingDate: null,
     filingDateUnknown: false,
     specialConsideration: false,
@@ -37,7 +39,8 @@ async function enqueue(type: OutboxEvent["type"], payload: unknown, eventId = ne
 // Profile -----------------------------------------------------------------------------------------
 export async function getProfile(): Promise<StudyProfile> {
   const db = await getDb();
-  return { ...defaultProfile(), ...((await db.get("profile", "local")) ?? {}) };
+  const stored = (await db.get("profile", "local")) ?? {};
+  return { ...defaultProfile(), ...stored, studyLanguage: studyLanguage("studyLanguage" in stored ? stored.studyLanguage : undefined) };
 }
 
 export async function saveProfile(patch: Partial<StudyProfile>): Promise<StudyProfile> {

@@ -30,6 +30,10 @@ targets:
         buildPhase: resources
       - path: ../content/guide/stages.json
         buildPhase: resources
+      - path: ../content/locales/bn-civics.json
+        buildPhase: resources
+      - path: ../content/locales/bn-sources.json
+        buildPhase: resources
       - path: ../content/english/tasks.json
         buildPhase: resources
     dependencies:
