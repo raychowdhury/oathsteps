@@ -27,27 +27,27 @@ struct MockView: View {
                 intro
             }
         }
-        .navigationTitle("Practice")
+        .navigationTitle(model.tr("Practice"))
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(active?.status == .active && finished == nil)
         .toolbar {
             if active?.status == .active && finished == nil {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { confirmExit = true } label: { Label(kind == .walkthrough ? "Exit walkthrough" : "Exit mock", systemImage: "chevron.left") }
+                    Button { confirmExit = true } label: { Label(model.tr(kind == .walkthrough ? "Exit walkthrough" : "Exit mock"), systemImage: "chevron.left") }
                         .accessibilityIdentifier("exit-mock")
                 }
             }
         }
-        .confirmationDialog("Exit the \(kind == .walkthrough ? "walkthrough" : "mock")?", isPresented: $confirmExit, titleVisibility: .visible) {
-            Button("Save and exit") {
+        .confirmationDialog(model.tr(kind == .walkthrough ? "Exit the walkthrough?" : "Exit the mock?"), isPresented: $confirmExit, titleVisibility: .visible) {
+            Button(model.tr("Save and exit")) {
                 if let a = active, let p = try? pauseMock(a) { model.update { $0.saveMock(p) } }
-                model.say("\(label) saved. Resume it from Practice.")
+                model.say(model.tr("{label} saved. Resume it from Practice.", ["label": model.tr(label)]))
                 dismiss()
             }
             .accessibilityIdentifier("pause-mock")
-            Button("Keep going", role: .cancel) {}
+            Button(model.tr("Keep going"), role: .cancel) {}
         } message: {
-            Text("Your answers are kept.")
+            Text(model.tr("Your answers are kept."))
         }
     }
 
@@ -60,35 +60,35 @@ struct MockView: View {
         let past = model.data.finishedMocks.filter { $0.config.kind == kind && $0.result != nil }.prefix(5)
         return Page {
             VStack(alignment: .leading, spacing: 8) {
-                Text(label).font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
+                Text(model.tr(label)).font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
                 Tag(text: kind == .walkthrough ? "Practice format · not a full mock" : "Real stop rule for your path", tone: kind == .walkthrough ? .amber : .teal)
             }
-            Text(kind == .walkthrough ? "5 questions. Answer, then mark yourself." : "Up to \(s.route.asked ?? 20) questions. Answer out loud, then mark yourself.").foregroundStyle(OS.ink)
+            Text(kind == .walkthrough ? model.tr("5 questions. Answer, then mark yourself.") : model.tr("Up to {count} questions. Answer out loud, then mark yourself.", ["count": model.number(s.route.asked ?? 20)])).foregroundStyle(OS.ink)
             VStack(alignment: .leading, spacing: 4) {
-                Text("The real test for your path").font(.meta).foregroundStyle(OS.muted)
-                Text(s.route.name).font(.body.weight(.semibold))
-                Text(s.route.mock)
+                Text(model.tr("The real test for your path")).font(.meta).foregroundStyle(OS.muted)
+                Text(model.tr(s.route.name)).font(.body.weight(.semibold))
+                Text(model.tr(s.route.mock))
             }
             .foregroundStyle(OS.ink)
             .card(.guide)
             VStack(alignment: .leading, spacing: 8) {
-                Label("Stop and resume any time.", systemImage: "checkmark")
-                Label(kind == .walkthrough ? "Ends early at \(WALKTHROUGH_RULES.pass) correct or \(WALKTHROUGH_RULES.stopIncorrect) wrong." : "Ends early when the result is decided, like the real interview. Unsure counts as not correct.", systemImage: "checkmark")
+                Label(model.tr("Stop and resume any time."), systemImage: "checkmark")
+                Label(kind == .walkthrough ? model.tr("Ends early at {pass} correct or {stop} wrong.", ["pass": model.number(WALKTHROUGH_RULES.pass), "stop": model.number(WALKTHROUGH_RULES.stopIncorrect)]) : model.tr("Ends early when the result is decided, like the real interview. Unsure counts as not correct."), systemImage: "checkmark")
             }
             .foregroundStyle(OS.ink)
             let unscorable = pool.filter(\.unscorable).count
-            if unscorable > 0 { Text("\(unscorable) questions with changing answers are left out until you confirm them from an official source.").font(.meta).foregroundStyle(OS.muted) }
+            if unscorable > 0 { Text(model.tr("{count} questions with changing answers are left out until you confirm them from an official source.", ["count": model.number(unscorable)])).font(.meta).foregroundStyle(OS.muted) }
             if !past.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: kind == .walkthrough ? "Past walkthroughs" : "Past mocks")
                     ForEach(Array(past), id: \.config.id) { m in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("\(m.result!.correct) of \(m.result!.attempted) correct").font(.body.weight(.semibold))
-                                Text(fmtLocalDay(m.finishedAt)).font(.meta).foregroundStyle(OS.muted)
+                                Text(model.tr("{correct} of {total} correct", ["correct": model.number(m.result!.correct), "total": model.number(m.result!.attempted)])).font(.body.weight(.semibold))
+                                Text(model.localDay(m.finishedAt)).font(.meta).foregroundStyle(OS.muted)
                             }
                             Spacer()
-                            Text("\(m.result!.incorrect) incorrect · \(m.result!.uncertain) not sure").font(.meta).foregroundStyle(OS.muted)
+                            Text(model.tr("{incorrect} incorrect · {unsure} not sure", ["incorrect": model.number(m.result!.incorrect), "unsure": model.number(m.result!.uncertain)])).font(.meta).foregroundStyle(OS.muted)
                         }
                         .foregroundStyle(OS.ink)
                     }
@@ -98,7 +98,7 @@ struct MockView: View {
         }
         .safeAreaInset(edge: .bottom) {
             ActionBar {
-                Button(kind == .walkthrough ? "Start the walkthrough" : "Start the mock") { begin(s, pool) }
+                Button(model.tr(kind == .walkthrough ? "Start the walkthrough" : "Start the mock")) { begin(s, pool) }
                     .buttonStyle(.primary)
                     .disabled(!canStart)
                     .accessibilityIdentifier("start-mock")
@@ -122,16 +122,16 @@ struct MockView: View {
     private func paused(_ a: MockState) -> some View {
         Page {
             VStack(alignment: .leading, spacing: 10) {
-                Text("\(label) paused").font(.body.weight(.semibold))
-                Text("Question \(a.index + 1) of up to \(a.config.rules.asked) · \(a.answers.count) answered").font(.meta).foregroundStyle(OS.muted)
+                Text(model.tr(kind == .walkthrough ? "Walkthrough paused" : "Mock paused")).font(.body.weight(.semibold))
+                Text(model.tr("Question {current} of up to {total} · {answered} answered", ["current": model.number(a.index + 1), "total": model.number(a.config.rules.asked), "answered": model.number(a.answers.count)])).font(.meta).foregroundStyle(OS.muted)
                 HStack {
-                    Button("End and see results") {
+                    Button(model.tr("End and see results")) {
                         let ended = abandonMock(a, now: nowIso())
                         model.update { $0.saveMock(ended) }
                         finished = ended
                     }
                     .buttonStyle(.neutralFill)
-                    Button("Resume") {
+                    Button(model.tr("Resume")) {
                         if let r = try? resumeMock(a) { model.update { $0.saveMock(r) } }
                     }
                     .buttonStyle(.primarySmall)
@@ -152,32 +152,32 @@ struct MockView: View {
             let w = a.answers.filter { $0.outcome == .incorrect }.count
             let u = a.answers.filter { $0.outcome == .uncertain }.count
             let total = a.config.rules.asked
-            let head = q.requiredCount > 1 ? "Accepted answers · give \(q.requiredCount)" : q.answers.count > 1 ? "Accepted answers · any one is enough" : "Accepted answer"
+            let head = model.tr(q.requiredCount > 1 ? "Accepted answers · give {count}" : q.answers.count > 1 ? "Accepted answers · any one is enough" : "Accepted answer", ["count": model.number(q.requiredCount)])
             Page {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("\(label) · question \(a.index + 1) of up to \(total)").font(.meta).foregroundStyle(OS.muted).accessibilityIdentifier("mock-position")
-                    Text("Correct \(c) · Incorrect \(w) · Not sure \(u)").font(.meta).foregroundStyle(OS.muted).accessibilityIdentifier("mock-tally")
+                    Text(model.tr("{label} · question {current} of up to {total}", ["label": model.tr(label), "current": model.number(a.index + 1), "total": model.number(total)])).font(.meta).foregroundStyle(OS.muted).accessibilityIdentifier("mock-position")
+                    Text(model.tr("Correct {correct} · Incorrect {incorrect} · Not sure {unsure}", ["correct": model.number(c), "incorrect": model.number(w), "unsure": model.number(u)])).font(.meta).foregroundStyle(OS.muted).accessibilityIdentifier("mock-tally")
                     StepsBar(count: total, current: a.index)
                 }
                 VStack(alignment: .leading, spacing: 14) {
                     Text(q.prompt).font(.title2.weight(.semibold)).foregroundStyle(OS.ink).accessibilityIdentifier("mock-question")
                     ListenButton(text: q.prompt)
                     if !revealed {
-                        TextField("Say it out loud, or type it here", text: $attempt, axis: .vertical)
+                        TextField(model.tr("Say it out loud, or type it here"), text: $attempt, axis: .vertical)
                             .lineLimit(2...4)
                             .padding(12)
                             .background(OS.surface, in: RoundedRectangle(cornerRadius: 8))
                             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(OS.control, lineWidth: 1.5))
-                            .accessibilityLabel("Your answer, optional")
+                            .accessibilityLabel(model.tr("Your answer, optional"))
                     }
                 }
                 .card()
                 if revealed {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(head).font(.meta).foregroundStyle(OS.muted)
-                        FlowChips(items: q.answers.map(\.text))
-                        if let rule = q.dynamic { Text(rule.scope == .federal ? "This answer can change." : "Depends on where you live.").foregroundStyle(OS.muted) }
-                        if !attempt.isEmpty { (Text("You wrote: ").font(.meta).foregroundColor(OS.muted) + Text(attempt)).foregroundStyle(OS.ink) }
+                        FlowChips(items: q.answers.map(\.text)).environment(\.locale, Locale(identifier: "en"))
+                        if let rule = q.dynamic { Text(model.tr(rule.scope == .federal ? "This answer can change." : "Depends on where you live.")).foregroundStyle(OS.muted) }
+                        if !attempt.isEmpty { (Text(model.tr("You wrote:") + " ").font(.meta).foregroundColor(OS.muted) + Text(attempt)).foregroundStyle(OS.ink) }
                     }
                     .card()
                 }
@@ -185,7 +185,7 @@ struct MockView: View {
             .safeAreaInset(edge: .bottom) {
                 ActionBar {
                     if !revealed {
-                        Button("Show answer") { revealed = true }.buttonStyle(.primary).accessibilityIdentifier("mock-reveal")
+                        Button(model.tr("Show answer")) { revealed = true }.buttonStyle(.primary).accessibilityIdentifier("mock-reveal")
                     } else {
                         HStack(spacing: 8) {
                             markButton("Correct", "checkmark", primary: true) { mark(a, .correct) }.accessibilityIdentifier("mock-correct")
@@ -202,7 +202,7 @@ struct MockView: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: icon)
-                Text(title).font(.footnote.weight(.semibold))
+                Text(model.tr(title)).font(.footnote.weight(.semibold))
             }
             .frame(maxWidth: .infinity, minHeight: 60)
             .foregroundStyle(primary ? .white : OS.ink)
@@ -232,14 +232,14 @@ struct MockView: View {
 
     private func results(_ m: MockState, _ r: MockResult) -> some View {
         let work = m.answers.filter { $0.outcome != .correct }.map(\.questionId)
-        let stopNote = r.reason == .exhausted ? "All \(r.asked) questions asked." : r.reason == .abandoned ? "Ended early by you." : "Stopped early after \(r.reason == .reachedPass ? "\(r.pass) correct" : "\(m.config.rules.stopIncorrect) incorrect"), like the real stop rule."
+        let stopNote = r.reason == .exhausted ? model.tr("All {count} questions asked.", ["count": model.number(r.asked)]) : r.reason == .abandoned ? model.tr("Ended early by you.") : r.reason == .reachedPass ? model.tr("Stopped early after {count} correct, like the real stop rule.", ["count": model.number(r.pass)]) : model.tr("Stopped early after {count} incorrect, like the real stop rule.", ["count": model.number(m.config.rules.stopIncorrect)])
         return Page {
             VStack(alignment: .leading, spacing: 4) {
-                Text(kind == .walkthrough ? "Walkthrough results" : "Mock results").font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
-                Text("\(fmtLocalDay(m.finishedAt)) · \(label.lowercased())\(m.config.special ? " · 65/20 format" : "")").font(.meta).foregroundStyle(OS.muted)
+                Text(model.tr(kind == .walkthrough ? "Walkthrough results" : "Mock results")).font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
+                Text(model.localDay(m.finishedAt) + " · " + (model.data.profile.studyLanguage == .en ? label.lowercased() : model.tr(label)) + (m.config.special ? " · " + model.tr("65/20 format") : "")).font(.meta).foregroundStyle(OS.muted)
             }
             VStack(alignment: .leading, spacing: 12) {
-                (Text("\(r.correct) ").font(.largeTitle.weight(.bold)) + Text("of \(r.attempted) correct").font(.title3)).foregroundStyle(OS.ink).accessibilityIdentifier("mock-score")
+                (Text(model.number(r.correct) + " ").font(.largeTitle.weight(.bold)) + Text(model.tr("of {total} correct", ["total": model.number(r.attempted)])).font(.title3)).foregroundStyle(OS.ink).accessibilityIdentifier("mock-score")
                 Text(stopNote).foregroundStyle(OS.muted).accessibilityIdentifier("mock-stop-note")
                 HStack {
                     stat(r.attempted, "Attempted")
@@ -249,8 +249,8 @@ struct MockView: View {
             }
             .card()
             VStack(alignment: .leading, spacing: 4) {
-                Text("Practice result only").font(.body.weight(.semibold))
-                if kind == .full { Text("\(r.passed ? "Reached the passing mark (\(r.pass) correct)." : "Passing needs \(r.pass) correct.") Self-assessed, not a prediction.").font(.meta) }
+                Text(model.tr("Practice result only")).font(.body.weight(.semibold))
+                if kind == .full { Text(model.tr(r.passed ? "Reached the passing mark ({count} correct)." : "Passing needs {count} correct.", ["count": model.number(r.pass)]) + " " + model.tr("Self-assessed, not a prediction.")).font(.meta) }
             }
             .foregroundStyle(OS.ink)
             .card(.amber)
@@ -271,17 +271,17 @@ struct MockView: View {
         .safeAreaInset(edge: .bottom) {
             ActionBar {
                 if !work.isEmpty {
-                    NavigationLink("Review the \(work.count) to work on", value: Destination.session(.ids(work, "Review"))).buttonStyle(.primary).accessibilityIdentifier("mock-review")
+                    NavigationLink(model.tr("Review the {count} to work on", ["count": model.number(work.count)]), value: Destination.session(.ids(work, "Review"))).buttonStyle(.primary).accessibilityIdentifier("mock-review")
                 }
-                Button("Back to Practice") { dismiss() }.buttonStyle(.secondaryFill)
+                Button(model.tr("Back to Practice")) { dismiss() }.buttonStyle(.secondaryFill)
             }
         }
     }
 
     private func stat(_ n: Int, _ label: String) -> some View {
         VStack(alignment: .leading) {
-            Text("\(n)").font(.body.weight(.semibold)).foregroundStyle(OS.ink)
-            Text(label).font(.meta).foregroundStyle(OS.muted)
+            Text(model.number(n)).font(.body.weight(.semibold)).foregroundStyle(OS.ink)
+            Text(model.tr(label)).font(.meta).foregroundStyle(OS.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

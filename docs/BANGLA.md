@@ -1,6 +1,6 @@
 # Bangla support
 
-The first Bangla milestone adds an opt-in preview to the web/PWA and native iPhone app. English remains the default. Welcome, the five-step setup, Today, the main navigation, reading preferences, and the recall-card controls have Bangla support. Settings and Welcome disclose that the translations have not been reviewed by a bilingual expert and that some content remains in English.
+The first Bangla milestone adds an opt-in preview to the web/PWA and native iPhone app. English remains the default. Since 2027-01-01 every screen in both apps has draft Bangla, including practice, mocks, interview and English task help, the journey, the preparation guide, readiness, settings, accounts, and iPhone notifications. Settings and Welcome disclose that the translations have not been reviewed by a bilingual expert and that some content remains in English.
 
 ## Try the preview
 
@@ -39,6 +39,19 @@ Wording choices in the 2027-01-01 drafts that need a human decision:
 
 Questions with changing answers (officeholders, state details) have neutral text only. The apps show no Bangla answer for them.
 
+## What stays in English
+
+- Official questions and answers, and the reading, writing, instruction, vocabulary and conversation sentences learners practice in English. Their explanations are in Bangla.
+- Names of official sources (for example "USCIS: Test components (PDF)"), state names, and the typed confirmation word DELETE.
+- The full text of the Privacy notice and the Terms. In Bangla those pages say that only the English text applies. Translating them needs the legal review first.
+- Rare server or browser error messages that are not in the catalog.
+
+## Keeping it complete
+
+English text in the code is the key, so a missing entry silently shows English. `src/i18n/coverage.test.ts` fails when a message in either app, the guide, the English task help, a topic, a milestone or a test version has no draft, and when web screen text bypasses `tr`. A browser test opens the web screens in Bangla at 320px, phone and desktop widths and reports visible English, overflow and accessibility problems. An iPhone test does the same check for English on its main screens.
+
+Results are saved in English ("2 words different") so both clients and older records agree; `showSaved` (web) and `Words.saved` (Swift) translate them for display. Domain functions that build sentences take a `Words` value and default to English.
+
 ## Persistence and learning records
 
 `StudyProfile.studyLanguage` is `en` or `bn`. Missing and unknown values safely load as English. The web uses the existing IndexedDB profile; native uses the existing Codable profile. Both travel through the existing profile sync and data export. Native decoding and web defaults remain compatible with older records.
@@ -62,7 +75,7 @@ Phone and desktop browser screenshots and iPhone 17 Pro simulator screenshots we
 ## Remaining phases
 
 1. Have a bilingual reviewer check all 228 drafts and record corrections (start with the review notes above).
-2. Translate the remaining Practice hub, Interview instructions, journey guide, readiness details, account flows, notification content, and legal drafts. Preserve English exercise targets and source names where appropriate.
+2. Have the same reviewer check the interface text in `bn-ui.json` (887 messages, 593 of them new on 2027-01-01 and written by an AI model), then translate the Privacy notice and Terms after their legal review.
 3. Add a separately explained Bangla civics practice mode for learners preparing with an interpreter, with distinct evidence from English recall. Do not infer eligibility from the language selection.
 4. Evaluate device Bangla voice availability. Keep on-device privacy requirements; use reviewed recordings if dependable offline Bangla playback is required. Do not add server audio processing without a separate privacy decision.
 5. Complete native-speaker testing, real-iPhone accessibility and large-text checks, and reviewed App Store text and screenshots before a public language-support claim.

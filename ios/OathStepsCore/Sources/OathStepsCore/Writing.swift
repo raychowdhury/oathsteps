@@ -35,6 +35,6 @@ public func compareWords(_ target: String, _ typed: String) -> WordDiff {
     return WordDiff(diffs: diffs, words: words)
 }
 
-public func describeDiff(_ d: WordDiff) -> String {
-    d.diffs == 0 ? "Matches the sentence" : "\(d.diffs) word\(d.diffs == 1 ? "" : "s") different"
+public func describeDiff(_ d: WordDiff, words: Words = .english) -> String {
+    words.tr(d.diffs == 0 ? "Matches the sentence" : d.diffs == 1 ? "{count} word different" : "{count} words different", ["count": words.number(d.diffs)])
 }

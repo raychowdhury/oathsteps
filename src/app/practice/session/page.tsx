@@ -64,7 +64,7 @@ function SessionInner() {
 }
 
 function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: Kind; initialIds: string[]; confirmed: ConfirmedDynamicAnswer[] }) {
-  const { tr, language } = useI18n();
+  const { language, tr, num, showDate } = useI18n();
   const router = useRouter();
   const { toast } = useToast();
   const [queue, setQueue] = useState<string[]>(initialIds);
@@ -194,7 +194,7 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
           <div className="o-grid3">
             <div className="o-card" style={{ gap: ".25em" }}>
               <div className="o-count-n" data-testid="count-got">
-                {got}
+                {num(got)}
               </div>
               <span className="o-tag o-tag-ok" style={{ alignSelf: "flex-start" }}>
                 <Icon name="check" />
@@ -202,14 +202,14 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
             </div>
             <div className="o-card" style={{ gap: ".25em" }}>
               <div className="o-count-n" data-testid="count-again">
-                {again}
+                {num(again)}
               </div>
               <span className="o-tag o-tag-n" style={{ alignSelf: "flex-start" }}>
                 {tr("Again")}</span>
             </div>
             <div className="o-card" style={{ gap: ".25em" }}>
               <div className="o-count-n" data-testid="count-unsure">
-                {unsure}
+                {num(unsure)}
               </div>
               <span className="o-tag o-tag-warn" style={{ alignSelf: "flex-start" }}>
                 {tr("Not sure")}</span>
@@ -240,7 +240,7 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
   const answerHead = q.requiredCount > 1 ? tr("Accepted answers · give {count}", { count: q.requiredCount }) : q.answers.length > 1 ? tr("Accepted answers · any one is enough") : tr("Accepted answer");
   const stateName = s.profile.state;
   const national = q.dynamic?.scope === "federal";
-  const variesText = national ? tr("The answer is the same in every state, but it can change. Check it on the official site.") : stateName === "DC" ? "In D.C., answer as the official list says for the District." : stateName ? `Check the current answer for your state (${stateName}) on an official site.` : "Add your state in Settings, then check its official website.";
+  const variesText = national ? tr("The answer is the same in every state, but it can change. Check it on the official site.") : stateName === "DC" ? tr("In D.C., answer as the official list says for the District.") : stateName ? tr("Check the current answer for your state ({state}) on an official site.", { state: stateName }) : tr("Add your state in Settings, then check its official website.");
   const src = guide.sources[s.route.src];
   const srcLabel = q.bank === "2008" ? tr("From the 2008 list") : tr("From the 2025 list");
 
@@ -381,11 +381,11 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
                   <Icon name="flag" />
                   {national ? tr("This answer can change") : tr("Answer depends on where you live")}
                 </div>
-                <div>{conf ? `You confirmed: ${conf.answer} (${conf.region}, checked ${conf.confirmedOn}).` : variesText}</div>
+                <div>{conf ? tr("You confirmed: {answer} ({region}, checked {date}).", { answer: conf.answer, region: conf.region, date: language === "bn" ? showDate(conf.confirmedOn) : conf.confirmedOn }) : variesText}</div>
                 {q.answers[0]?.note && <div className="o-meta">{q.answers[0].note}</div>}
                 <ExtLink href={q.dynamic!.lookupUrl}>{q.dynamic!.lookupLabel}</ExtLink>
                 <button className="o-btn o-btn-s" type="button" onClick={() => setSheet("confirm")} style={{ alignSelf: "flex-start" }} data-testid="confirm-dynamic">
-                  {conf ? "Update the answer I confirmed" : "Record the answer I confirmed"}
+                  {conf ? tr("Update the answer I confirmed") : tr("Record the answer I confirmed")}
                 </button>
               </div>
             )}
@@ -409,18 +409,18 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
 
       {sheet === "source" && (
         <Sheet title={tr("Source and details")} onClose={() => setSheet(null)}>
-          <p>{q.prompt}</p>
+          <p lang="en">{q.prompt}</p>
           <div className={`o-card ${getPack(q.bank).review.humanReviewed ? "o-card-guide" : "o-card-amber"}`} style={{ gap: ".25em" }}>
-            <div className="o-strong">{getPack(q.bank).review.humanReviewed ? "Official wording · machine-checked and expert-reviewed" : "Official wording · machine-checked, not yet expert-reviewed"}</div>
+            <div className="o-strong">{getPack(q.bank).review.humanReviewed ? tr("Official wording · machine-checked and expert-reviewed") : tr("Official wording · machine-checked, not yet expert-reviewed")}</div>
             <div className="o-meta">
-              Question {q.number} of the {q.bank} list · pack {getPack(q.bank).version}
+              {tr("Question {number} of the {bank} list · pack {version}", { number: q.number, bank: Number(q.bank), version: getPack(q.bank).version })}
             </div>
           </div>
           <div className="o-stack-xs">
-            <div className="o-meta">Official source for your path</div>
+            <div className="o-meta">{tr("Official source for your path")}</div>
             <ExtLink href={src.url}>{src.label}</ExtLink>
           </div>
-          {varies && <div className="o-help">Changes with elections. Check before your interview.</div>}
+          {varies && <div className="o-help">{tr("Changes with elections. Check before your interview.")}</div>}
         </Sheet>
       )}
       {sheet === "report" && <ReportSheet questionId={q.id} packVersion={getPack(q.bank).version} onDone={() => setSheet("reportDone")} onClose={() => setSheet(null)} />}
@@ -429,12 +429,12 @@ function SessionRunner({ s, kind, initialIds, confirmed }: { s: Snapshot; kind: 
           <div className="o-card o-card-ok">
             <div className="o-row o-strong" style={{ color: "var(--fo)" }}>
               <Icon name="check" />
-              Report saved
+              {tr("Report saved")}
             </div>
-            <div>Thanks. It stays on this device and is included in your export.</div>
+            <div>{tr("Thanks. It stays on this device and is included in your export.")}</div>
           </div>
           <button className="o-btn o-btn-p o-btn-block" type="button" onClick={() => setSheet(null)}>
-            Back to the question
+            {tr("Back to the question")}
           </button>
         </Sheet>
       )}
@@ -468,9 +468,9 @@ function ReportSheet({ questionId, packVersion, onDone, onClose }: { questionId:
   };
   return (
     <Sheet title={tr("Report an issue")} onClose={onClose}>
-      <p className="o-help">Reports stay on this device until you export or sync them.</p>
+      <p className="o-help">{tr("Reports stay on this device until you export or sync them.")}</p>
       <fieldset style={{ border: 0, margin: 0, padding: 0 }} className="o-stack-s">
-        <legend className="o-label">What’s the problem?</legend>
+        <legend className="o-label">{tr("What’s the problem?")}</legend>
         {REPORT_REASONS.map((l) => (
           <label key={l} className={`o-opt ${reason === l ? "o-opt-on" : ""}`}>
             <input
@@ -482,22 +482,22 @@ function ReportSheet({ questionId, packVersion, onDone, onClose }: { questionId:
                 setErr(false);
               }}
             />
-            <span>{l}</span>
+            <span>{tr(l)}</span>
           </label>
         ))}
       </fieldset>
-      {err && <ErrorLine>Choose one problem so we know what to check.</ErrorLine>}
+      {err && <ErrorLine>{tr("Choose one problem so we know what to check.")}</ErrorLine>}
       <div>
         <label className="o-label" htmlFor="rep-text">
-          Details <span className="o-meta">{tr("(optional)")}</span>
+          {tr("Details")} <span className="o-meta">{tr("(optional)")}</span>
         </label>
-        <textarea id="rep-text" className="o-input" value={text} onChange={(e) => setText(e.target.value.slice(0, 300))} maxLength={300} placeholder="Don’t include personal information" />
+        <textarea id="rep-text" className="o-input" value={text} onChange={(e) => setText(e.target.value.slice(0, 300))} maxLength={300} placeholder={tr("Don’t include personal information")} />
         <div className="o-meta" style={{ marginTop: ".25em" }}>
-          {text.length} of 300 characters
+          {tr("{count} of 300 characters", { count: text.length })}
         </div>
       </div>
       <button className="o-btn o-btn-p o-btn-block" type="button" onClick={submit} data-testid="send-report">
-        Send report
+        {tr("Send report")}
       </button>
     </Sheet>
   );
@@ -516,26 +516,26 @@ function ConfirmDynamicSheet({ question, initial, today, onClose }: { question: 
   };
   return (
     <Sheet title="Record the answer you confirmed" onClose={onClose}>
-      <p className="o-help">Check an official source first. This stays on your device and is never generated by the app.</p>
+      <p className="o-help">{tr("Check an official source first. This stays on your device and is never generated by the app.")}</p>
       <div>
         <label className="o-label" htmlFor="dyn-answer">
-          Answer you confirmed
+          {tr("Answer you confirmed")}
         </label>
         <input id="dyn-answer" className="o-input" value={answer} onChange={(e) => setAnswer(e.target.value)} />
       </div>
       <div>
         <label className="o-label" htmlFor="dyn-region">
-          {question.dynamic?.scope === "district" ? "Your state and district" : question.dynamic?.scope === "state" ? "Your state or territory" : "Applies to"}
+          {question.dynamic?.scope === "district" ? tr("Your state and district") : question.dynamic?.scope === "state" ? tr("Your state or territory") : tr("Applies to")}
         </label>
         <input id="dyn-region" className="o-input" value={region} onChange={(e) => setRegion(e.target.value)} />
       </div>
       <div>
         <label className="o-label" htmlFor="dyn-date">
-          Date you checked
+          {tr("Date you checked")}
         </label>
         <input id="dyn-date" className="o-input" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
       </div>
-      {err && <ErrorLine>{err}</ErrorLine>}
+      {err && <ErrorLine>{tr(err)}</ErrorLine>}
       <div className="o-actions-2">
         <button className="o-btn o-btn-n" type="button" onClick={onClose}>
           {tr("Cancel")}</button>

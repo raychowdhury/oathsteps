@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/i18n/LanguageProvider";
 import Link from "next/link";
 import { useState } from "react";
 import { getQuestion, topicsFor } from "@/lib/content";
@@ -13,6 +14,7 @@ import { useToast } from "@/components/Overlay";
 import { Screen } from "@/components/Screen";
 
 export default function PracticePage() {
+  const { tr } = useI18n();
   const { toast } = useToast();
   const { data: s } = useData(loadSnapshot);
   const { data: open } = useData(getOpenMock);
@@ -43,18 +45,18 @@ export default function PracticePage() {
     <Screen title="OathSteps" tab="practice" demo={s.demo}>
       <div className="o-page">
         <div className="o-stack-s">
-          <h1 className="o-h1">Practice</h1>
+          <h1 className="o-h1">{tr("Practice")}</h1>
           <div className="o-row-wrap">
             <button className={`o-tag ${pathTagCls}`} type="button" onClick={() => setSheet("filing")}>
-              {s.route.short}
+              {tr(s.route.short)}
             </button>
-            {s.route.key === "none" && <span className="o-meta">Practicing the 2025 list until you add your filing date</span>}
+            {s.route.key === "none" && <span className="o-meta">{tr("Practicing the 2025 list until you add your filing date")}</span>}
           </div>
         </div>
         <div className="o-note">
           <Icon name="info" />
           <div>
-            <span className="o-strong">Official questions:</span> {s.questions.length} from the USCIS list{s.route.special ? " (65/20 set)" : ""}. Wording and answers are machine-checked, not yet expert-reviewed.
+            <span className="o-strong">{tr("Official questions:")}</span> {tr(s.route.special ? "{count} from the USCIS list (65/20 set)." : "{count} from the USCIS list.", { count: s.questions.length })} {tr("Wording and answers are machine-checked, not yet expert-reviewed.")}
           </div>
         </div>
         {!s.downloaded && (
@@ -63,24 +65,24 @@ export default function PracticePage() {
               <Icon name="download" />
             </span>
             <div className="o-grow">
-              <div className="o-strong">Not downloaded for offline use</div>
-              <div className="o-meta">Needed to practice without a connection.</div>
+              <div className="o-strong">{tr("Not downloaded for offline use")}</div>
+              <div className="o-meta">{tr("Needed to practice without a connection.")}</div>
             </div>
             <button className="o-btn o-btn-s" type="button" onClick={download} disabled={busy} data-testid="download-offline">
-              Download
+              {tr("Download")}
             </button>
           </div>
         )}
         {open && (
           <div className="o-card o-card-guide" style={{ flexDirection: "row", alignItems: "center" }}>
             <div className="o-grow">
-              <div className="o-strong">{open.config.kind === "walkthrough" ? "Walkthrough paused" : "Mock paused"}</div>
+              <div className="o-strong">{open.config.kind === "walkthrough" ? tr("Walkthrough paused") : tr("Mock paused")}</div>
               <div className="o-meta">
-                Question {open.index + 1} of up to {open.config.rules.asked} · {open.answers.length} answered
+                {tr("Question {current} of up to {total} · {answered} answered", { current: open.index + 1, total: open.config.rules.asked, answered: open.answers.length })}
               </div>
             </div>
             <Link href={`/practice/mock?kind=${open.config.kind}` as never} className="o-btn o-btn-p">
-              Resume
+              {tr("Resume")}
             </Link>
           </div>
         )}
@@ -88,24 +90,24 @@ export default function PracticePage() {
           <div className="o-stack">
             <section className="o-card">
               <div className="o-sec-h">
-                <h2 className="o-h2">Due for review</h2>
+                <h2 className="o-h2">{tr("Due for review")}</h2>
                 <span className="o-meta" data-testid="due-count">
-                  {due.length} due
+                  {tr("{count} due", { count: due.length })}
                 </span>
               </div>
               {due.length > 0 ? (
                 <>
-                  <p className="o-help">Reviewing after a gap helps answers stick.</p>
+                  <p className="o-help">{tr("Reviewing after a gap helps answers stick.")}</p>
                   <Link href="/practice/session?kind=due" className="o-btn o-btn-p" style={{ alignSelf: "flex-start" }}>
-                    Review {due.length} now
+                    {tr("Review {count} now", { count: due.length })}
                   </Link>
                 </>
               ) : (
-                <p className="o-help">Nothing due right now.</p>
+                <p className="o-help">{tr("Nothing due right now.")}</p>
               )}
             </section>
             <section className="o-card">
-              <h2 className="o-h2">Topics</h2>
+              <h2 className="o-h2">{tr("Topics")}</h2>
               <div className="o-list">
                 {topics.map((t) => {
                   const seenCount = t.questionIds.filter((id) => seen.has(id)).length;
@@ -113,10 +115,10 @@ export default function PracticePage() {
                     <Link key={t.subsection} href={{ pathname: "/practice/session", query: { kind: "topic", topic: t.subsection } }} className="o-libtn">
                       <span className="o-grow">
                         <span className="o-strong" style={{ display: "block" }}>
-                          {t.subsection}
+                          {tr(t.subsection)}
                         </span>
                         <span className="o-meta">
-                          Seen {seenCount} of {t.questionIds.length} questions
+                          {tr("Seen {seen} of {total} questions", { seen: seenCount, total: t.questionIds.length })}
                         </span>
                       </span>
                       <span className="o-steps" aria-hidden="true" style={{ flex: "none" }}>
@@ -136,10 +138,10 @@ export default function PracticePage() {
             </section>
             <section className="o-card">
               <div className="o-sec-h">
-                <h2 className="o-h2">Needs work and saved</h2>
-                <span className="o-meta">{weak.length} questions</span>
+                <h2 className="o-h2">{tr("Needs work and saved")}</h2>
+                <span className="o-meta">{tr("{count} questions", { count: weak.length })}</span>
               </div>
-              {weak.length === 0 && <p className="o-help">Nothing here yet.</p>}
+              {weak.length === 0 && <p className="o-help">{tr("Nothing here yet.")}</p>}
               <div className="o-list">
                 {weak.slice(0, 20).map((id) => {
                   const q = getQuestion(id)!;
@@ -148,10 +150,10 @@ export default function PracticePage() {
                   return (
                     <Link key={id} href={{ pathname: "/practice/session", query: { kind: "single", id } }} className="o-libtn">
                       <span className="o-grow">
-                        <span style={{ display: "block" }}>{q.prompt}</span>
+                        <span lang="en" style={{ display: "block" }}>{q.prompt}</span>
                         <span className="o-row-wrap" style={{ marginTop: ".25em" }}>
-                          <span className={`o-tag ${r?.lastOutcome === "uncertain" ? "o-tag-warn" : "o-tag-n"}`}>{tag}</span>
-                          {s.bookmarks.includes(id) && <span className="o-tag o-tag-t">Saved</span>}
+                          <span className={`o-tag ${r?.lastOutcome === "uncertain" ? "o-tag-warn" : "o-tag-n"}`}>{tr(tag)}</span>
+                          {s.bookmarks.includes(id) && <span className="o-tag o-tag-t">{tr("Saved")}</span>}
                         </span>
                       </span>
                       <Icon name="chevronRight" />
@@ -161,40 +163,40 @@ export default function PracticePage() {
               </div>
               {weak.length > 0 && (
                 <Link href="/practice/session?kind=weak" className="o-btn o-btn-s" style={{ alignSelf: "flex-start" }}>
-                  Practice all of these
+                  {tr("Practice all of these")}
                 </Link>
               )}
             </section>
           </div>
           <div className="o-stack">
             <section className="o-card">
-              <h2 className="o-h2">Mock tests</h2>
+              <h2 className="o-h2">{tr("Mock tests")}</h2>
               <div className="o-stack-s">
-                <div className="o-strong">Sample walkthrough · 5 questions</div>
-                <div className="o-help">Answer, then check yourself.</div>
+                <div className="o-strong">{tr("Sample walkthrough · 5 questions")}</div>
+                <div className="o-help">{tr("Answer, then check yourself.")}</div>
                 <Link href="/practice/mock?kind=walkthrough" className="o-btn o-btn-p" style={{ alignSelf: "flex-start" }} data-testid="start-walkthrough">
-                  Start walkthrough
+                  {tr("Start walkthrough")}
                 </Link>
               </div>
               <div className="o-stack-s" style={{ paddingTop: ".75em", borderTop: "1px solid var(--line)" }}>
                 <div className="o-row-wrap">
-                  <span className="o-strong">Full-format mock</span>
-                  {s.route.key === "none" && <span className="o-tag o-tag-n">Needs your test version</span>}
+                  <span className="o-strong">{tr("Full-format mock")}</span>
+                  {s.route.key === "none" && <span className="o-tag o-tag-n">{tr("Needs your test version")}</span>}
                 </div>
-                <div className="o-help">{s.route.mock}</div>
+                <div className="o-help">{tr(s.route.mock)}</div>
                 {s.route.key !== "none" ? (
                   <Link href="/practice/mock?kind=full" className="o-btn o-btn-s" style={{ alignSelf: "flex-start" }} data-testid="start-full-mock">
-                    Start full-format mock
+                    {tr("Start full-format mock")}
                   </Link>
                 ) : (
-                  <div className="o-meta">Add your filing date in Settings or on Today.</div>
+                  <div className="o-meta">{tr("Add your filing date in Settings or on Today.")}</div>
                 )}
               </div>
             </section>
             <section className="o-card">
-              <h2 className="o-h2">How to practice</h2>
+              <h2 className="o-h2">{tr("How to practice")}</h2>
               <fieldset style={{ border: 0, margin: 0, padding: 0 }} className="o-stack-s">
-                <legend className="o-label">Answer mode</legend>
+                <legend className="o-label">{tr("Answer mode")}</legend>
                 <div className="o-seg">
                   {(["recall", "choice"] as const).map((m) => (
                     <label key={m} className={mode === m ? "o-on" : ""}>
@@ -207,11 +209,11 @@ export default function PracticePage() {
                           void saveProfile({ mode: m });
                         }}
                       />
-                      <span>{m === "recall" ? "Recall (recommended)" : "Multiple choice"}</span>
+                      <span>{m === "recall" ? tr("Recall (recommended)") : tr("Multiple choice")}</span>
                     </label>
                   ))}
                 </div>
-                <p className="o-meta">{mode === "recall" ? "Like the interview. Counts toward progress." : "Easier. Doesn’t count toward progress."}</p>
+                <p className="o-meta">{mode === "recall" ? tr("Like the interview. Counts toward progress.") : tr("Easier. Doesn’t count toward progress.")}</p>
               </fieldset>
               <label className="o-switch">
                 <input
@@ -224,7 +226,7 @@ export default function PracticePage() {
                   }}
                 />
                 <span className="o-switch-ui" />
-                <span className="o-grow">Read questions aloud</span>
+                <span className="o-grow">{tr("Read questions aloud")}</span>
               </label>
             </section>
           </div>

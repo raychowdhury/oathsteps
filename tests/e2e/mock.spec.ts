@@ -35,7 +35,7 @@ test.describe("walkthrough and full-format mock", () => {
     await page.getByTestId("start-mock").click();
     await expect(page.getByTestId("mock-position")).toHaveText("Full-format mock · question 1 of up to 20");
     await markMock(page, "correct");
-    await page.getByRole("button", { name: "Exit walkthrough" }).click();
+    await page.getByRole("button", { name: "Exit mock" }).click();
     await page.getByTestId("pause-mock").click();
     await expect(page.getByText("Full-format mock saved. Resume it from Practice.")).toBeVisible();
     await expect(page.getByText("Mock paused")).toBeVisible();

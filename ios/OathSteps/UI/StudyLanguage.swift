@@ -28,7 +28,7 @@ struct StudyLanguagePicker: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Study language").font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
+            Text(model.tr("Study language")).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
             HStack(spacing: 12) {
                 ForEach(StudyLanguage.allCases, id: \.self) { language in
                     Button {
@@ -52,8 +52,8 @@ struct BanglaPreviewNotice: View {
     var body: some View {
         if model.data.profile.studyLanguage == .bn {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Bangla is a preview. Translations have not been reviewed by a bilingual expert. Some content is still in English.")
-                Text("Choosing Bangla does not change your test version or establish an English exception.")
+                Text(model.tr("Bangla is a preview. Translations have not been reviewed by a bilingual expert. Some content is still in English."))
+                Text(model.tr("Choosing Bangla does not change your test version or establish an English exception."))
             }
             .font(.footnote)
             .foregroundStyle(OS.muted)

@@ -24,13 +24,13 @@ test.describe("accounts, migration, sync, isolation, deletion", () => {
     await expect(page.getByText("Move your guest progress into this account?")).toBeVisible();
     await expect(page.getByText("2 practice records and your settings")).toBeVisible();
     await page.getByTestId("migrate").click();
-    await expect(page.getByTestId("account-msg")).toContainText(/Synced \d+ changes/);
+    await expect(page.getByTestId("account-msg")).toContainText(/Changes sent: \d+/);
 
     // Second device: sign in with an empty store → progress is pulled.
     const { ctx: ctx2, page: page2 } = await freshPage(browser);
     await signIn(page2, email);
     await page2.getByTestId("migrate").click();
-    await expect(page2.getByTestId("account-msg")).toContainText(/merged \d+ records/);
+    await expect(page2.getByTestId("account-msg")).toContainText(/merged from your account: [1-9]/);
     await page2.goto("/");
     await expect(page2.getByText("Seen 2 of 128")).toBeVisible();
     await expect(page2.getByTestId("countdown")).toContainText("Interview in 10 days");

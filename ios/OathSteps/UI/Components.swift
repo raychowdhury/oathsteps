@@ -43,7 +43,7 @@ struct ErrorText: View {
             .foregroundStyle(OS.amber)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.updatesFrequently)
-            .onAppear { UIAccessibility.post(notification: .announcement, argument: text) }
+            .onAppear { UIAccessibility.post(notification: .announcement, argument: model.tr(text)) }
     }
 }
 
@@ -97,7 +97,7 @@ struct ExternalLink: View {
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(OS.tealStrong)
             }
-            .accessibilityHint("Opens in Safari")
+            .accessibilityHint(model.tr("Opens in Safari"))
         }
     }
 }
@@ -126,7 +126,7 @@ struct ListenButton: View {
             Label(model.tr(model.data.profile.studyLanguage == .bn ? "Listen in English" : "Listen"), systemImage: "speaker.wave.2")
         }
         .buttonStyle(.secondary)
-        .accessibilityHint("Reads the question aloud")
+        .accessibilityHint(model.tr("Reads the question aloud"))
     }
 }
 
@@ -189,7 +189,7 @@ struct DateOnlyField: View {
                     picking = true
                 } label: {
                     HStack {
-                        Text(value.isEmpty ? "Choose a date" : fmtDate(value)).foregroundStyle(value.isEmpty ? OS.muted : OS.ink)
+                        Text(value.isEmpty ? model.tr("Choose a date") : model.studyDate(value)).foregroundStyle(value.isEmpty ? OS.muted : OS.ink)
                         Spacer()
                         Image(systemName: "calendar").foregroundStyle(OS.tealStrong)
                     }
@@ -198,11 +198,11 @@ struct DateOnlyField: View {
                     .background(OS.surface, in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(error.isEmpty ? OS.control : OS.amber, lineWidth: 1.5))
                 }
-                .accessibilityLabel("\(label): \(value.isEmpty ? "not set" : fmtDate(value))")
-                .accessibilityHint("Opens a date picker")
+                .accessibilityLabel("\(model.tr(label)): \(value.isEmpty ? model.tr("Not set") : model.studyDate(value))")
+                .accessibilityHint(model.tr("Opens a date picker"))
                 .accessibilityIdentifier(label)
                 if allowClear && !value.isEmpty {
-                    Button("Clear") { value = "" }.buttonStyle(.ghost)
+                    Button(model.tr("Clear")) { value = "" }.buttonStyle(.ghost)
                 }
             }
             if let help { Text(model.tr(help)).font(.meta).foregroundStyle(OS.muted) }
@@ -231,7 +231,7 @@ private struct DatePickerSheet: View {
 
     var body: some View {
         NavigationStack {
-            DatePicker(title, selection: $picked, in: range, displayedComponents: .date)
+            DatePicker(model.tr(title), selection: $picked, in: range, displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .environment(\.timeZone, TimeZone(identifier: "UTC")!)
                 .padding()
@@ -245,7 +245,7 @@ private struct DatePickerSheet: View {
                         .accessibilityIdentifier("date-done")
                     }
                 }
-                .navigationTitle(title)
+                .navigationTitle(model.tr(title))
                 .navigationBarTitleDisplayMode(.inline)
         }
         .onAppear {
@@ -265,7 +265,7 @@ private struct DatePickerSheet: View {
 struct DemoBadge: View {
     @Environment(AppModel.self) private var model
     var body: some View {
-        if model.data.meta.illustrative { Tag(text: model.tr("Demo"), tone: .neutral).accessibilityLabel("Demo data loaded").accessibilityIdentifier("demo-badge") }
+        if model.data.meta.illustrative { Tag(text: model.tr("Demo"), tone: .neutral).accessibilityLabel(model.tr("Demo data loaded")).accessibilityIdentifier("demo-badge") }
     }
 }
 
@@ -288,7 +288,7 @@ struct TabHeading: View {
                         .accessibilityIdentifier("path-tag")
                 }
                 DemoBadge()
-                if let note { Text(note).font(.meta).foregroundStyle(OS.muted) }
+                if let note { Text(model.tr(note)).font(.meta).foregroundStyle(OS.muted) }
             }
         }
         .sheet(isPresented: $filing) { FilingSheet() }

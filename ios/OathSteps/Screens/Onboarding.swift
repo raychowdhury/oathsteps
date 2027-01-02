@@ -302,6 +302,7 @@ struct RouteCard: View {
 
 /// A checkbox-style toggle, matching the design's check rows.
 struct CheckToggle: ToggleStyle {
+    @Environment(AppModel.self) private var model
     func makeBody(configuration: Configuration) -> some View {
         Button {
             configuration.isOn.toggle()
@@ -319,6 +320,6 @@ struct CheckToggle: ToggleStyle {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(configuration.isOn ? [.isButton, .isSelected] : .isButton)
-        .accessibilityValue(configuration.isOn ? "Checked" : "Not checked")
+        .accessibilityValue(model.tr(configuration.isOn ? "Checked" : "Not checked"))
     }
 }

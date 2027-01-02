@@ -25,9 +25,9 @@ struct SettingsView: View {
                 remindersCard(p)
                 VStack(alignment: .leading, spacing: 12) {
                     SectionHeader(title: model.tr("Your study path"))
-                    row(label: model.tr("Civics test"), value: route.short, sub: p.filingDate.map { "Filed \(fmtDate($0))" } ?? model.tr("No filing date"), id: "settings-path") { sheet = .filing }
+                    row(label: model.tr("Civics test"), value: model.tr(route.short), sub: p.filingDate.map { model.tr("Filed {date}", ["date": model.studyDate($0)]) } ?? model.tr("No filing date"), id: "settings-path") { sheet = .filing }
                     Divider()
-                    row(label: model.tr("Interview date (optional)"), value: iv.date.isEmpty ? model.tr("Not added") : "\(fmtDate(iv.date)) · \(statusLabel(.interview, iv.status))", sub: nil, id: "settings-interview") { sheet = .interview }
+                    row(label: model.tr("Interview date (optional)"), value: iv.date.isEmpty ? model.tr("Not added") : "\(model.studyDate(iv.date)) · \(model.tr(statusLabel(.interview, iv.status)))", sub: nil, id: "settings-interview") { sheet = .interview }
                     Divider()
                     Picker(model.tr("State or territory"), selection: profileBinding(\.state)) {
                         Text(model.tr("Choose one (optional)")).tag(String?.none)
@@ -81,11 +81,11 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle(model.tr("Daily practice"), isOn: reminderBinding(\.daily)).toggleStyle(CheckToggle())
                     if r.daily {
-                        Toggle("Daily notification", isOn: Binding(get: { minutes != nil }, set: { on in setStudyTime(on ? 18 * 60 : nil) }))
+                        Toggle(model.tr("Daily notification"), isOn: Binding(get: { minutes != nil }, set: { on in setStudyTime(on ? 18 * 60 : nil) }))
                             .foregroundStyle(OS.ink)
                             .accessibilityIdentifier("rem-daily-notify")
                         if let minutes {
-                            DatePicker("Time", selection: Binding(get: { timeDate(minutes) }, set: { setStudyTime(minuteOfDay($0)) }), displayedComponents: .hourAndMinute)
+                            DatePicker(model.tr("Time"), selection: Binding(get: { timeDate(minutes) }, set: { setStudyTime(minuteOfDay($0)) }), displayedComponents: .hourAndMinute)
                                 .foregroundStyle(OS.ink)
                         }
                     }
@@ -102,22 +102,22 @@ struct SettingsView: View {
             Toggle(isOn: reminderBinding(\.appointments)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.tr("Appointment reminders")).font(.body.weight(.semibold))
-                    Text("7 days and 1 day before, and on the day").font(.meta).foregroundStyle(OS.muted)
+                    Text(model.tr("7 days and 1 day before, and on the day")).font(.meta).foregroundStyle(OS.muted)
                 }
             }
             .foregroundStyle(OS.ink)
             .accessibilityIdentifier("rem-appointments")
             if notificationsDenied && wantsNotifications {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Notifications are turned off for OathSteps in iPhone Settings, so reminders only show inside the app.")
+                    Text(model.tr("Notifications are turned off for OathSteps in iPhone Settings, so reminders only show inside the app."))
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                        Link("Open iPhone Settings", destination: url).font(.subheadline.weight(.semibold)).foregroundStyle(OS.tealStrong)
+                        Link(model.tr("Open iPhone Settings"), destination: url).font(.subheadline.weight(.semibold)).foregroundStyle(OS.tealStrong)
                     }
                 }
                 .foregroundStyle(OS.ink)
                 .card(.amber, padding: 12)
             }
-            Text("Notifications are scheduled on this iPhone. Nothing is sent from a server, and nothing shows during quiet hours.").font(.meta).foregroundStyle(OS.muted)
+            Text(model.tr("Notifications are scheduled on this iPhone. Nothing is sent from a server, and nothing shows during quiet hours.")).font(.meta).foregroundStyle(OS.muted)
         }
         .card()
     }
@@ -128,9 +128,9 @@ struct SettingsView: View {
         return VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: model.tr("Account and sync"))
             if !acct.configured {
-                Text("Accounts are not available in this version. Everything works without one, on this device.").foregroundStyle(OS.muted)
+                Text(model.tr("Accounts are not available in this version. Everything works without one, on this device.")).foregroundStyle(OS.muted)
             } else {
-                Text(acct.signedIn ? "Signed in\(acct.user.map { " as \($0.email)" } ?? ""). \(outbox.pending) change\(outbox.pending == 1 ? "" : "s") waiting to sync\(outbox.failed > 0 ? ", \(outbox.failed) failed" : "")." : model.tr("Optional. Keeps your progress across devices. Guest study is complete without one."))
+                Text(acct.signedIn ? signedInAs(acct.user) + " " + model.tr("Changes waiting to sync: {pending}. Failed: {failed}.", ["pending": model.number(outbox.pending), "failed": model.number(outbox.failed)]) : model.tr("Optional. Keeps your progress across devices. Guest study is complete without one."))
                     .foregroundStyle(OS.muted)
                 NavigationLink(value: "account") {
                     Label(acct.signedIn ? model.tr("Manage account and sync") : model.tr("Create account or sign in"), systemImage: "person.crop.circle")
@@ -145,13 +145,13 @@ struct SettingsView: View {
     private var dataCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: model.tr("Your data"))
-            Text("Stays on this iPhone unless you sign in and choose to sync. iPhone backups can include it.").foregroundStyle(OS.muted)
-            ShareLink(item: ExportFile(data: model.data), preview: SharePreview("OathSteps study data")) {
+            Text(model.tr("Stays on this iPhone unless you sign in and choose to sync. iPhone backups can include it.")).foregroundStyle(OS.muted)
+            ShareLink(item: ExportFile(data: model.data), preview: SharePreview(model.tr("OathSteps study data"))) {
                 Label(model.tr("Export my study data"), systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.neutralFill)
             .accessibilityIdentifier("export-json")
-            Text("Settings, practice, journey dates and checklist, as a JSON file. No audio.").font(.meta).foregroundStyle(OS.muted)
+            Text(model.tr("Settings, practice, journey dates and checklist, as a JSON file. No audio.")).font(.meta).foregroundStyle(OS.muted)
             Button { confirmReset = true } label: {
                 Label(model.tr("Reset practice progress"), systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -163,25 +163,25 @@ struct SettingsView: View {
             .buttonStyle(.danger)
             .accessibilityIdentifier("delete-all")
             if !model.data.reports.isEmpty {
-                Text("\(model.data.reports.count) saved answer report\(model.data.reports.count == 1 ? "" : "s") are included in the export.").font(.meta).foregroundStyle(OS.muted)
+                Text(model.tr("Saved answer reports included in the export: {count}.", ["count": model.number(model.data.reports.count)])).font(.meta).foregroundStyle(OS.muted)
             }
         }
         .card()
-        .confirmationDialog("Reset practice progress?", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("Reset progress", role: .destructive) {
+        .confirmationDialog(model.tr("Reset practice progress?"), isPresented: $confirmReset, titleVisibility: .visible) {
+            Button(model.tr("Reset progress"), role: .destructive) {
                 model.update { $0.resetPractice() }
                 model.say("Practice progress reset.")
             }
             .accessibilityIdentifier("confirm-reset")
         } message: {
-            Text("Clears practice and mocks. Journey and settings stay.")
+            Text(model.tr("Clears practice and mocks. Journey and settings stay."))
         }
     }
 
     private var demoCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(model.tr("Demo data")).font(.meta).foregroundStyle(OS.muted)
-            Text("Load a fictional returning learner to explore the app. Replaces practice progress; labeled Demo until cleared.").foregroundStyle(OS.ink)
+            Text(model.tr("Load a fictional returning learner to explore the app. Replaces practice progress; labeled Demo until cleared.")).foregroundStyle(OS.ink)
             HStack {
                 Button(model.tr("Clear demo")) {
                     model.clearDemo()
@@ -202,9 +202,9 @@ struct SettingsView: View {
         return VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: model.tr("Content and review"))
             ForEach(model.content.allPacks, id: \.packId) { pk in
-                Text("\(pk.title): pack \(pk.version), retrieved \(String(pk.source.retrievedAt.prefix(10))). \(packReview(pk.review))")
+                Text(model.tr("{title}: pack {version}, retrieved {date}.", ["title": model.tr(pk.title), "version": pk.version, "date": model.studyDate(String(pk.source.retrievedAt.prefix(10)))]) + " " + reviewedBy(pk.review, at: pk.review.reviewedAt, otherwise: "Machine-checked, not yet expert-reviewed.", model.words))
             }
-            Text("Guide \(g.version): \(g.review.humanReviewed ? "r" + reviewedBy(g.review.humanReviewedAt, g.review.reviewerCredential).dropFirst() : "draft, not expert-reviewed").")
+            Text(model.tr("Guide {version}.", ["version": g.version]) + " " + reviewedBy(g.review, at: g.review.humanReviewedAt, otherwise: "Draft, not expert-reviewed.", model.words))
             Text(model.tr("OathSteps is a private study tool. Not affiliated with USCIS. Not legal advice."))
             HStack(spacing: 16) {
                 ExternalLink(title: model.tr("Privacy notice"), url: AppConfig.privacyURL)
@@ -218,15 +218,8 @@ struct SettingsView: View {
 
     // MARK: Pieces
 
-    private func reviewedBy(_ at: String?, _ who: String?) -> String {
-        var out = "Reviewed"
-        if let at { out += " \(fmtDate(at))" }
-        if let who { out += " by \(who)" }
-        return out
-    }
-
-    private func packReview(_ r: ReviewInfo) -> String {
-        r.humanReviewed ? reviewedBy(r.reviewedAt, r.reviewerCredential) + "." : "Machine-checked, not yet expert-reviewed."
+    private func signedInAs(_ user: AccountUser?) -> String {
+        user.map { model.tr("Signed in as {email}.", ["email": $0.email]) } ?? model.tr("Signed in.")
     }
 
     private func row(label: String, value: String, sub: String?, id: String, change: @escaping () -> Void) -> some View {
@@ -237,7 +230,7 @@ struct SettingsView: View {
                 if let sub { Text(sub).font(.meta).foregroundStyle(OS.muted) }
             }
             Spacer()
-            Button(model.tr("Change"), action: change).buttonStyle(.ghost).accessibilityLabel("Change \(label)")
+            Button(model.tr("Change"), action: change).buttonStyle(.ghost).accessibilityLabel(model.tr("Change: {label}", ["label": label]))
         }
     }
 
@@ -315,10 +308,10 @@ private struct DeleteAllSheet: View {
 
     var body: some View {
         EditSheet(title: "Delete all data?", saveLabel: "Delete", saveId: "confirm-delete", onSave: delete) {
-            Text("Deletes everything on this iPhone. Can’t be undone.\(model.account.signedIn ? " You will be signed out. Your account keeps what was synced; delete it from Account first if you want that gone too." : "")")
+            Text(model.tr("Deletes everything on this iPhone. Can’t be undone.") + (model.account.signedIn ? " " + model.tr("You will be signed out. Your account keeps what was synced; delete it from Account first if you want that gone too.") : ""))
                 .foregroundStyle(OS.ink)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Type DELETE to confirm").font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
+                Text(model.tr("Type DELETE to confirm")).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
                 TextField("DELETE", text: $text)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
@@ -369,28 +362,28 @@ struct AccountView: View {
         let acct = model.account
         Page {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Account").font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
-                Text("Optional. Accounts exist only to keep your progress across devices. Guest study is complete without one.").foregroundStyle(OS.muted)
+                Text(model.tr("Account")).font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
+                Text(model.tr("Optional. Accounts exist only to keep your progress across devices. Guest study is complete without one.")).foregroundStyle(OS.muted)
             }
             if let message {
-                Text(message.text).foregroundStyle(OS.ink).card(message.ok ? .ok : .amber).accessibilityIdentifier("account-msg")
+                Text(model.words.saved(message.text)).foregroundStyle(OS.ink).card(message.ok ? .ok : .amber).accessibilityIdentifier("account-msg")
             }
             if !acct.signedIn { signInForm } else { signedIn(acct) }
         }
         .disabled(busy)
-        .navigationTitle("Account")
+        .navigationTitle(model.tr("Account"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var signInForm: some View {
         VStack(alignment: .leading, spacing: 14) {
             if mode == .forgot {
-                Text("Reset your password").font(.h2).foregroundStyle(OS.ink)
-                Text("Enter your account email. We will send a link to choose a new password.").foregroundStyle(OS.muted)
+                Text(model.tr("Reset your password")).font(.h2).foregroundStyle(OS.ink)
+                Text(model.tr("Enter your account email. We will send a link to choose a new password.")).foregroundStyle(OS.muted)
             } else {
-                Picker("Sign in or create account", selection: $mode) {
-                    Text("Create account").tag(Mode.signUp)
-                    Text("Sign in").tag(Mode.signIn)
+                Picker(model.tr("Sign in or create account"), selection: $mode) {
+                    Text(model.tr("Create account")).tag(Mode.signUp)
+                    Text(model.tr("Sign in")).tag(Mode.signIn)
                 }
                 .pickerStyle(.segmented)
             }
@@ -404,22 +397,22 @@ struct AccountView: View {
                 field("Password") {
                     SecureField("", text: $password).textContentType(mode == .signUp ? .newPassword : .password).accessibilityIdentifier("acct-password")
                 }
-                Text("At least 10 characters.").font(.meta).foregroundStyle(OS.muted)
+                Text(model.tr("At least 10 characters.")).font(.meta).foregroundStyle(OS.muted)
             }
-            Button(mode == .signUp ? "Create account" : mode == .forgot ? "Send reset link" : "Sign in") { Task { await submit() } }
+            Button(model.tr(mode == .signUp ? "Create account" : mode == .forgot ? "Send reset link" : "Sign in")) { Task { await submit() } }
                 .buttonStyle(.primary)
                 .disabled(email.isEmpty || (mode != .forgot && password.count < 10))
                 .accessibilityIdentifier(mode == .forgot ? "forgot-submit" : "account-submit")
             if mode == .signIn {
-                Button("Forgot your password?") { mode = .forgot; message = nil }.buttonStyle(.ghost)
+                Button(model.tr("Forgot your password?")) { mode = .forgot; message = nil }.buttonStyle(.ghost)
             }
             if mode == .forgot {
-                Button("Back to sign in") { mode = .signIn; message = nil }.buttonStyle(.ghost)
+                Button(model.tr("Back to sign in")) { mode = .signIn; message = nil }.buttonStyle(.ghost)
             }
             if mode == .signUp {
-                Text("By creating an account you accept the Terms and the Privacy notice.").font(.meta).foregroundStyle(OS.muted)
+                Text(model.tr("By creating an account you accept the Terms and the Privacy notice.")).font(.meta).foregroundStyle(OS.muted)
             }
-            Text("We store your email, name, a password hash, your sign-in sessions and the study records you choose to sync.").font(.meta).foregroundStyle(OS.muted)
+            Text(model.tr("We store your email, name, a password hash, your sign-in sessions and the study records you choose to sync.")).font(.meta).foregroundStyle(OS.muted)
             HStack(spacing: 16) {
                 ExternalLink(title: "Terms", url: AppConfig.termsURL)
                 ExternalLink(title: model.tr("Privacy notice"), url: AppConfig.privacyURL)
@@ -433,20 +426,20 @@ struct AccountView: View {
         let outbox = model.data.outboxSummary
         return Group {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Signed in\(acct.user.map { " as \($0.email)\($0.emailVerified ? "" : " (email not yet confirmed)")" } ?? "").").foregroundStyle(OS.ink)
+                Text(acct.user.map { model.tr($0.emailVerified ? "Signed in as {email}." : "Signed in as {email} (email not yet confirmed).", ["email": $0.email]) } ?? model.tr("Signed in.")).foregroundStyle(OS.ink)
                 if consent == nil {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Move your guest progress into this account?").font(.body.weight(.semibold))
-                        Text("\(model.data.attempts.count) practice record\(model.data.attempts.count == 1 ? "" : "s") and your settings are stored on this iPhone. With your consent they are uploaded to your account and kept in sync. You can delete them at any time.")
-                        Button("Yes, migrate and sync") { Task { await migrate() } }.buttonStyle(.primarySmall).accessibilityIdentifier("migrate")
+                        Text(model.tr("Move your guest progress into this account?")).font(.body.weight(.semibold))
+                        Text(model.tr(model.data.attempts.count == 1 ? "{count} practice record and your settings are stored on this iPhone. With your consent they are uploaded to your account and kept in sync. You can delete them at any time." : "{count} practice records and your settings are stored on this iPhone. With your consent they are uploaded to your account and kept in sync. You can delete them at any time.", ["count": model.number(model.data.attempts.count)]))
+                        Button(model.tr("Yes, migrate and sync")) { Task { await migrate() } }.buttonStyle(.primarySmall).accessibilityIdentifier("migrate")
                     }
                     .foregroundStyle(OS.ink)
                     .card(.guide)
                 } else {
-                    Text("Sync consent given \(fmtLocalDay(consent)). \(outbox.pending) pending, \(outbox.failed) failed.\(model.data.meta.sync.lastPushAt.flatMap(parseInstant).map { " Last sent \($0.formatted(date: .abbreviated, time: .shortened))." } ?? "")")
+                    Text(model.tr("Sync consent given {date}. {pending} pending, {failed} failed.", ["date": model.localDay(consent), "pending": model.number(outbox.pending), "failed": model.number(outbox.failed)]) + (model.data.meta.sync.lastPushAt.flatMap(parseInstant).map { " " + model.tr("Last sent {time}.", ["time": $0.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: model.data.profile.studyLanguage == .bn ? Locale(identifier: "bn_BD@numbers=beng") : .current))]) } ?? ""))
                         .font(.meta).foregroundStyle(OS.muted)
-                    if let e = model.data.meta.sync.lastError { ErrorText(text: "Last error: \(e)") }
-                    Button("Sync now") { Task { busy = true; let r = await model.syncNow(); busy = false; message = (r.hasPrefix("Up to date"), r) } }
+                    if let e = model.data.meta.sync.lastError { ErrorText(text: model.tr("Last error: {error}", ["error": model.words.saved(e)])) }
+                    Button(model.tr("Sync now")) { Task { busy = true; let r = await model.syncNow(); busy = false; message = r } }
                         .buttonStyle(.secondary)
                         .accessibilityIdentifier("sync-now")
                 }
@@ -454,29 +447,29 @@ struct AccountView: View {
             .card()
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "Sign out")
-                Text("Signing out clears this iPhone’s copy of your data so the next person cannot see it. Your account keeps everything that was synced.").foregroundStyle(OS.muted)
-                Button("Sign out") { Task { await signOut() } }.buttonStyle(.neutral).accessibilityIdentifier("sign-out")
+                Text(model.tr("Signing out clears this iPhone’s copy of your data so the next person cannot see it. Your account keeps everything that was synced.")).foregroundStyle(OS.muted)
+                Button(model.tr("Sign out")) { Task { await signOut() } }.buttonStyle(.neutral).accessibilityIdentifier("sign-out")
             }
             .card()
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "Delete account")
-                Text("Removes your account, sessions and every synced record, then clears this iPhone. Not reversible.").foregroundStyle(OS.muted)
-                Button { confirmDelete = true } label: { Label("Delete my account", systemImage: "trash") }
+                Text(model.tr("Removes your account, sessions and every synced record, then clears this iPhone. Not reversible.")).foregroundStyle(OS.muted)
+                Button { confirmDelete = true } label: { Label(model.tr("Delete my account"), systemImage: "trash") }
                     .buttonStyle(.danger)
                     .accessibilityIdentifier("delete-account")
             }
             .card()
-            .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Yes, delete everything", role: .destructive) { Task { await deleteAccount() } }
+            .confirmationDialog(model.tr("Delete your account?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(model.tr("Yes, delete everything"), role: .destructive) { Task { await deleteAccount() } }
             } message: {
-                Text("Your account and everything synced to it are removed, then this iPhone is cleared.")
+                Text(model.tr("Your account and everything synced to it are removed, then this iPhone is cleared."))
             }
         }
     }
 
     private func field<F: View>(_ label: String, @ViewBuilder _ input: () -> F) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
+            Text(model.tr(label)).font(.subheadline.weight(.semibold)).foregroundStyle(OS.ink)
             input()
                 .padding(12)
                 .background(OS.surface, in: RoundedRectangle(cornerRadius: 8))
@@ -521,7 +514,7 @@ struct AccountView: View {
         let push = await model.push()
         let pull = await model.pull()
         if let e = push.error ?? pull.error { message = (false, e); return }
-        message = (true, "Synced \(push.sent) change\(push.sent == 1 ? "" : "s") and merged \(pull.merged) record\(pull.merged == 1 ? "" : "s") from your account.")
+        message = (true, model.tr("Sync finished. Changes sent: {sent}. Records merged from your account: {merged}.", ["sent": model.number(push.sent), "merged": model.number(pull.merged)]))
     }
 
     private func signOut() async {
@@ -539,7 +532,7 @@ struct AccountView: View {
             try await model.account.deleteAccount()
         } catch {
             busy = false
-            message = (false, "Deletion failed: \(error.localizedDescription)")
+            message = (false, model.tr("Deletion failed: {error}", ["error": model.words.saved(error.localizedDescription)]))
             return
         }
         model.deleteAllOnDevice()

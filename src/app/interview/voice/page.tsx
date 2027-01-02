@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/i18n/LanguageProvider";
 import { useMemo, useRef, useState } from "react";
 import { answerMatches } from "@/domain/answers";
 import { seededRng, shuffle } from "@/domain/rng";
@@ -18,6 +19,7 @@ type Step = "intro" | "denied" | "unsupported" | "listening" | "processing" | "r
 type Verdict = "accepted" | "review" | "inconclusive";
 
 export default function VoicePage() {
+  const { tr } = useI18n();
   const { toast } = useToast();
   const { data: s } = useData(loadSnapshot, [], { live: false });
   const [qi, setQi] = useState(0);
@@ -40,7 +42,7 @@ export default function VoicePage() {
   }, [s]);
   if (!s || pool.length === 0) return null;
   const q = pool[qi % pool.length];
-  const head = q.requiredCount > 1 ? `Accepted answers · give ${q.requiredCount}` : q.answers.length > 1 ? "Accepted answers · any one is enough" : "Accepted answer";
+  const head = tr(q.requiredCount > 1 ? "Accepted answers · give {count}" : q.answers.length > 1 ? "Accepted answers · any one is enough" : "Accepted answer", { count: q.requiredCount });
   const supported = recognitionSupported();
 
   const startListening = async () => {
@@ -94,43 +96,44 @@ export default function VoicePage() {
       {canStart && step !== "unsupported" && (
         <button className={`o-btn ${step === "result" ? "o-btn-s" : "o-btn-p o-btn-lg"} o-btn-block`} type="button" onClick={start} data-testid="voice-start">
           <Icon name="mic" />
-          {step === "result" ? "Try again" : step === "denied" ? "Try the microphone again" : "Answer with my voice"}
+          {step === "result" ? tr("Try again") : step === "denied" ? tr("Try the microphone again") : tr("Answer with my voice")}
         </button>
       )}
       {step === "listening" && (
         <button className="o-btn o-btn-d o-btn-lg o-btn-block" type="button" onClick={() => stopRef.current?.()} data-testid="voice-stop">
           <Icon name="stop" />
-          Stop
+          {tr("Stop")}
         </button>
       )}
       {canGrade && (
         <div className="o-actions-row">
           <button className="o-btn o-btn-p o-btn-col" type="button" onClick={() => grade("got")} data-testid="voice-got">
-            <Icon name="check" />I got it
+            <Icon name="check" />
+            {tr("I got it")}
           </button>
           <button className="o-btn o-btn-n o-btn-col" type="button" onClick={() => grade("again")}>
             <Icon name="again" />
-            Review again
+            {tr("Review again")}
           </button>
           <button className="o-btn o-btn-n o-btn-col" type="button" onClick={() => grade("unsure")}>
             <Icon name="flag" />
-            Not sure
+            {tr("Not sure")}
           </button>
         </div>
       )}
       {showAlt && (
         <div className="o-actions-2">
           <button className="o-btn o-btn-n" type="button" onClick={() => (setStep("typed"), setTyped(""), setTypedResult(null))} data-testid="voice-type">
-            Type instead
+            {tr("Type instead")}
           </button>
           <button className="o-btn o-btn-n" type="button" onClick={() => (setStep("self"), setSelfShown(false))} data-testid="voice-self">
-            Check myself
+            {tr("Check myself")}
           </button>
         </div>
       )}
       {showBack && (
         <button className="o-btn o-btn-g o-btn-block" type="button" onClick={() => setStep(perm === "denied" ? "denied" : supported ? "intro" : "unsupported")}>
-          {perm === "denied" || !supported ? "Back to options" : "Use my voice instead"}
+          {perm === "denied" || !supported ? tr("Back to options") : tr("Use my voice instead")}
         </button>
       )}
     </>
@@ -140,39 +143,39 @@ export default function VoicePage() {
     <Screen title="Interview" tab="interview" back="/interview" showSettings={false} actions={actions}>
       <div className="o-page o-narrow">
         <div className="o-row-between">
-          <h1 className="o-h1">Civics out loud</h1>
-          <span className="o-tag o-tag-warn">Experimental</span>
+          <h1 className="o-h1">{tr("Civics out loud")}</h1>
+          <span className="o-tag o-tag-warn">{tr("Experimental")}</span>
         </div>
         <section className="o-card">
           <span className="o-meta">
-            Question {(qi % pool.length) + 1} of {pool.length}
+            {tr("Question {current} of {total}", { current: (qi % pool.length) + 1, total: pool.length })}
           </span>
-          <p className="o-q">{q.prompt}</p>
+          <p className="o-q" lang="en">{q.prompt}</p>
           <ListenButton text={q.prompt} rate={s.profile.audioRate} style={{ alignSelf: "flex-start" }} />
         </section>
 
         {step === "intro" && (
           <div className="o-card o-card-guide" style={{ gap: ".375em" }}>
-            <div className="o-strong">Voice is optional</div>
-            <div>Your browser’s speech recognition turns what you say into text so you can compare it with the accepted answers. OathSteps records nothing; some browsers process the audio on the vendor’s servers. You always decide the result.</div>
+            <div className="o-strong">{tr("Voice is optional")}</div>
+            <div>{tr("Your browser’s speech recognition turns what you say into text so you can compare it with the accepted answers. OathSteps records nothing; some browsers process the audio on the vendor’s servers. You always decide the result.")}</div>
           </div>
         )}
         {step === "unsupported" && (
           <div className="o-card o-card-amber">
             <div className="o-row o-strong" style={{ color: "var(--am)" }}>
               <Icon name="micOff" />
-              Voice isn’t available in this browser
+              {tr("Voice isn’t available in this browser")}
             </div>
-            <div>Type or check yourself instead. Speech recognition works in Chrome, Edge and Safari.</div>
+            <div>{tr("Type or check yourself instead. Speech recognition works in Chrome, Edge and Safari.")}</div>
           </div>
         )}
         {step === "denied" && (
           <div className="o-card o-card-amber">
             <div className="o-row o-strong" style={{ color: "var(--am)" }}>
               <Icon name="micOff" />
-              Microphone is off
+              {tr("Microphone is off")}
             </div>
-            <div>Type or check yourself instead. To use voice, allow the mic in your browser or phone settings.</div>
+            <div>{tr("Type or check yourself instead. To use voice, allow the mic in your browser or phone settings.")}</div>
           </div>
         )}
         {step === "listening" && (
@@ -180,8 +183,8 @@ export default function VoicePage() {
             <div className="o-mic o-pulse">
               <Icon name="mic" />
             </div>
-            <div className="o-h2">Listening</div>
-            <div className="o-help">Say your answer, then tap Stop.</div>
+            <div className="o-h2">{tr("Listening")}</div>
+            <div className="o-help">{tr("Say your answer, then tap Stop.")}</div>
           </div>
         )}
         {step === "processing" && (
@@ -189,51 +192,51 @@ export default function VoicePage() {
             <div className="o-mic">
               <Icon name="clock" />
             </div>
-            <div className="o-h2">Checking what we heard</div>
-            <div className="o-help">Comparing with the accepted answers</div>
+            <div className="o-h2">{tr("Checking what we heard")}</div>
+            <div className="o-help">{tr("Comparing with the accepted answers")}</div>
           </div>
         )}
         {step === "result" && (
           <div className="o-stack o-reveal" aria-live="polite">
             <section className="o-card">
               <div className="o-row-between">
-                <div className="o-meta">Heard (browser speech recognition)</div>
-                <span className={`o-tag ${tagCls}`}>{tagLabel}</span>
+                <div className="o-meta">{tr("Heard (browser speech recognition)")}</div>
+                <span className={`o-tag ${tagCls}`}>{tr(tagLabel)}</span>
               </div>
               <p className="o-h2" style={transcript ? undefined : { color: "var(--mut)", fontStyle: "italic" }}>
-                {transcript || "No clear speech detected"}
+                {transcript || tr("No clear speech detected")}
               </p>
-              <p>{explain}</p>
+              <p>{tr(explain)}</p>
             </section>
             <section className="o-card">
               <div className="o-meta">{head}</div>
-              <ul className="o-row-wrap">
+              <ul className="o-row-wrap" lang="en">
                 {q.answers.map((a) => (
                   <li key={a.text} className="o-chip">
                     {a.text}
                   </li>
                 ))}
               </ul>
-              <div className="o-meta">You decide the result below.</div>
+              <div className="o-meta">{tr("You decide the result below.")}</div>
             </section>
           </div>
         )}
         {step === "typed" && (
           <section className="o-card">
             <label className="o-label" htmlFor="vc-typed">
-              Type your answer
+              {tr("Type your answer")}
             </label>
-            <input id="vc-typed" className="o-input" value={typed} onChange={(e) => (setTyped(e.target.value), setTypedResult(null))} placeholder="Your answer" />
+            <input id="vc-typed" className="o-input" value={typed} onChange={(e) => (setTyped(e.target.value), setTypedResult(null))} placeholder={tr("Your answer")} />
             <button className="o-btn o-btn-s" type="button" onClick={() => setTypedResult(answerMatches(typed, q.answers) ? "match" : "nomatch")} style={{ alignSelf: "flex-start" }} data-testid="voice-check-typed">
-              Check against accepted answers
+              {tr("Check against accepted answers")}
             </button>
             {typedResult && (
               <div className="o-stack-s o-reveal">
                 <span className={`o-tag ${typedResult === "match" ? "o-tag-ok" : "o-tag-warn"}`} style={{ alignSelf: "flex-start" }}>
-                  {typedResult === "match" ? "Matches an accepted answer" : "Doesn’t match exactly. Compare below."}
+                  {typedResult === "match" ? tr("Matches an accepted answer") : tr("Doesn’t match exactly. Compare below.")}
                 </span>
                 <div className="o-meta">{head}</div>
-                <ul className="o-row-wrap">
+                <ul className="o-row-wrap" lang="en">
                   {q.answers.map((a) => (
                     <li key={a.text} className="o-chip">
                       {a.text}
@@ -246,11 +249,11 @@ export default function VoicePage() {
         )}
         {step === "self" && (
           <section className="o-card">
-            <div className="o-help">Say it aloud, then check.</div>
+            <div className="o-help">{tr("Say it aloud, then check.")}</div>
             {selfShown ? (
               <div className="o-stack-s o-reveal">
                 <div className="o-meta">{head}</div>
-                <ul className="o-row-wrap">
+                <ul className="o-row-wrap" lang="en">
                   {q.answers.map((a) => (
                     <li key={a.text} className="o-chip">
                       {a.text}
@@ -260,7 +263,7 @@ export default function VoicePage() {
               </div>
             ) : (
               <button className="o-btn o-btn-s" type="button" onClick={() => setSelfShown(true)} style={{ alignSelf: "flex-start" }} data-testid="voice-self-reveal">
-                Show answer
+                {tr("Show answer")}
               </button>
             )}
           </section>
@@ -269,9 +272,9 @@ export default function VoicePage() {
       {sheet === "mic" && (
         <Sheet title="Microphone access" onClose={() => setSheet(null)}>
           <div className="o-proto">
-            <div className="o-meta">Before the browser asks</div>
-            <div className="o-strong">OathSteps would like to use the microphone</div>
-            <div className="o-help">Only while you practice aloud. Your browser transcribes what you say; it may use the vendor’s servers to do so. Nothing is stored by OathSteps.</div>
+            <div className="o-meta">{tr("Before the browser asks")}</div>
+            <div className="o-strong">{tr("OathSteps would like to use the microphone")}</div>
+            <div className="o-help">{tr("Only while you practice aloud. Your browser transcribes what you say; it may use the vendor’s servers to do so. Nothing is stored by OathSteps.")}</div>
           </div>
           <div className="o-actions-2">
             <button
@@ -283,7 +286,7 @@ export default function VoicePage() {
                 setStep("denied");
               }}
             >
-              Don’t allow
+              {tr("Don’t allow")}
             </button>
             <button
               className="o-btn o-btn-p"
@@ -294,7 +297,7 @@ export default function VoicePage() {
               }}
               data-testid="mic-allow"
             >
-              Allow
+              {tr("Allow")}
             </button>
           </div>
         </Sheet>

@@ -1,9 +1,17 @@
 # Progress
 
 state: complete
-next action: Have a bilingual reviewer check the 228 Bangla civics drafts (notes and glossary in docs/BANGLA.md), then translate the remaining screens. Work is on branch `bangla-civics-drafts`, not pushed.
+next action: Have a bilingual reviewer check the 228 civics drafts and the 887 interface messages (docs/BANGLA.md). Work is on branch `bangla-remaining-screens`.
 
-## Current slice (2027-01-01): all civics questions drafted in Bangla
+## Current slice (2027-01-01): every screen in Bangla
+
+Draft Bangla for all remaining screens on web and iPhone: 593 new messages in `bn-ui.json` (887 in total), all unreviewed. Full Privacy and Terms text stays in English and says so. Sentences built in domain code take a `Words` value (`src/domain/words.ts`, `Words.swift`) and default to English. `src/i18n/coverage.test.ts` fails on any message without a draft. iPhone numbers and dates now use Bangla digits, as on the web.
+
+Some English wording changed so that whole sentences can be translated: sync results, reminder and report counts, and "Exit mock" (it said "Exit walkthrough" in a full mock).
+
+Checks run individually, not through `pnpm verify`, so `.harness/evidence/latest.json` does not cover this work: catalog drift, content validation, typecheck, lint, 131 unit tests, build, 45 browser tests, 82 Swift core tests, and 9 iPhone UI tests (account test included; the screenshot-only test skipped). After the digit fix only the two Bangla iPhone tests were rerun.
+
+## Earlier slice (2027-01-01): all civics questions drafted in Bangla
 
 Draft Bangla for the remaining 208 civics questions, so both banks are covered (228 of 228). The original 20 entries are unchanged; `bn-civics.json` is version 2027-01-01.1 and still `humanReviewed: false`. Unit tests now require full coverage of both banks, matching numbers, and neutral text for changing answers.
 
@@ -55,6 +63,7 @@ All 26 original `track: core` features (F-001 … F-026) were verified with evid
 - Conditional integrations (speech provider, USCIS case status, payments, push) remain disabled contracts. Voice practice uses the browser's Web Speech API and is labeled experimental.
 - Automated browser tests run in Chromium. iPhone Safari was checked by hand in the iOS 26.5 simulator; a real phone, Firefox and desktop Safari are untested, and microphone input was not tested.
 - App Store (2026-10-06): app record "OathSteps: Citizenship Prep" created (Apple ID 6819523988, bundle com.raychowdhury.oathsteps), build 1.0 (1) uploaded and attached, listing text, privacy (Data Not Collected), 4+ rating, content rights, free, United States only, automatic release: all saved. Six 6.3-inch screenshots uploaded (regenerate with `testAppStoreScreenshots`). Not yet submitted: Add for Review and Submit for Review are the owner's clicks. Listing text is in `ios/APPSTORE.md`.
+- App Store (2027-01-01): 1.0 is live, and still shows the Tuscarora footnote as part of the answer. Build 1.1 (2) is uploaded and in TestFlight (internal group "Internal", owner only). Version 1.1 is not created in App Store Connect and nothing is submitted; draft text is in `ios/APPSTORE.md`. Before release: real iPhone testing, a decision on shipping unreviewed Bangla (the store will probably list it as a supported language), and the new age rating answers Apple wants by 2027-01-15.
 - Native iPhone app: tested only in the simulator. A real iPhone (microphone and on-device speech, notification delivery, VoiceOver, largest text sizes) is untested. App Store release needs the owner's Apple Developer account and team ID. Release builds are guest-only until the deployed HTTPS address is set as `OATHSTEPS_API_BASE_URL` (ios/README.md, "Before the App Store"). The iOS CI job (`.github/workflows/ios.yml`, macos-26 runner) is new; its first run is checked after the push.
 - Request emails for the reviewer and the lawyer are drafted in `content/review/OUTREACH.md`; sending them is the owner's step.
 

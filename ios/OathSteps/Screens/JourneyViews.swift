@@ -17,27 +17,27 @@ struct JourneyView: View {
             TabHeading(title: "Your journey", showPath: false, note: "Dates you enter. Not connected to USCIS.")
             milestones(filing: filing)
             NavigationLink(value: Destination.guide(open: nil)) {
-                RowLabel(icon: "list.bullet.clipboard", title: "Preparation guide", subtitle: "\(guideDone) of \(guideItems.count) done")
+                RowLabel(icon: "list.bullet.clipboard", title: "Preparation guide", subtitle: model.tr("{done} of {total} done", ["done": model.number(guideDone), "total": model.number(guideItems.count)]))
             }
             .buttonStyle(.plain)
             .card(.guide, padding: 12)
             .accessibilityIdentifier("open-guide")
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "Coming up")
-                ForEach(upNext(d.journey, filing: filing, today: model.today), id: \.self) { line in
+                ForEach(upNext(d.journey, filing: filing, today: model.today, words: model.words), id: \.self) { line in
                     Label { Text(line).foregroundStyle(OS.ink) } icon: { Image(systemName: "chevron.right").foregroundStyle(OS.tealStrong) }
                 }
             }
             .card()
             reminders
             VStack(alignment: .leading, spacing: 4) {
-                Text("Case status updates").font(.body.weight(.semibold))
-                Text("Later. Needs approved USCIS access.").foregroundStyle(OS.muted)
+                Text(model.tr("Case status updates")).font(.body.weight(.semibold))
+                Text(model.tr("Later. Needs approved USCIS access.")).foregroundStyle(OS.muted)
             }
             .foregroundStyle(OS.ink)
             .card(.neutral)
         }
-        .navigationTitle("Journey")
+        .navigationTitle(model.tr("Journey"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SettingsToolbar() }
         .sheet(item: $editing) { MilestoneSheet(key: $0) }
@@ -49,33 +49,33 @@ struct JourneyView: View {
             SectionHeader(title: "Milestones", trailing: "Entered by you").padding(.bottom, 10)
             ForEach(Array(MILESTONES.enumerated()), id: \.element.key) { i, m in
                 let slot = slotFor(model.data.journey, m.key, filing: filing)
-                let note = m.key == .filed && !slot.date.isEmpty ? "Sets your test: \(route.short)." : m.key == .outcome && slot.status == "retest" ? "Usually 60–90 days later." : nil
-                MilestoneRow(title: m.title, label: statusLabel(m.key, slot.status), slot: slot, note: note, last: i == MILESTONES.count - 1) { editing = m.key }
+                let note = m.key == .filed && !slot.date.isEmpty ? model.tr("Sets your test: {test}.", ["test": model.tr(route.short)]) : m.key == .outcome && slot.status == "retest" ? model.tr("Usually 60–90 days later.") : nil
+                MilestoneRow(title: model.tr(m.title), label: model.tr(statusLabel(m.key, slot.status)), slot: slot, note: note, last: i == MILESTONES.count - 1) { editing = m.key }
                     .accessibilityIdentifier("ms-\(m.key.rawValue)")
             }
-            Text("Approval and the oath are separate steps.").font(.meta).foregroundStyle(OS.muted).padding(.top, 6)
+            Text(model.tr("Approval and the oath are separate steps.")).font(.meta).foregroundStyle(OS.muted).padding(.top, 6)
         }
         .card()
     }
 
     private var reminders: some View {
         let d = model.data
-        let appts = d.profile.reminders.appointments ? appointmentReminders(d.journey, today: model.today).map { ("appt", $0.id, $0.title) } : []
-        let study = d.profile.reminders.study ? d.checklist.values.filter { $0.remind && $0.completedAt == nil }.sorted { $0.itemId < $1.itemId }.map { ("study", "task:\($0.itemId)", model.content.guide.item($0.itemId)?.text ?? "Guide task") } : []
+        let appts = d.profile.reminders.appointments ? appointmentReminders(d.journey, today: model.today, words: model.words).map { ("appt", $0.id, $0.title) } : []
+        let study = d.profile.reminders.study ? d.checklist.values.filter { $0.remind && $0.completedAt == nil }.sorted { $0.itemId < $1.itemId }.map { ("study", "task:\($0.itemId)", model.tr(model.content.guide.item($0.itemId)?.text ?? "Guide task")) } : []
         let all = appts + study
         let events = calendarEvents
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 SectionHeader(title: "Reminders")
-                ShareLink(item: CalendarFile(text: buildIcs(events)), preview: SharePreview("OathSteps appointments")) {
-                    Label("Add to calendar", systemImage: "calendar.badge.plus")
+                ShareLink(item: CalendarFile(text: buildIcs(events)), preview: SharePreview(model.tr("OathSteps appointments"))) {
+                    Label(model.tr("Add to calendar"), systemImage: "calendar.badge.plus")
                 }
                 .buttonStyle(.ghost)
                 .disabled(events.isEmpty)
                 .accessibilityIdentifier("export-ics")
             }
             if all.isEmpty {
-                Text("Nothing due today.").foregroundStyle(OS.muted)
+                Text(model.tr("Nothing due today.")).foregroundStyle(OS.muted)
             } else {
                 ForEach(all, id: \.1) { kind, _, title in
                     HStack(spacing: 10) {
@@ -84,7 +84,7 @@ struct JourneyView: View {
                     }
                 }
             }
-            Text("With notifications allowed in Settings, iPhone reminds you 7 days and 1 day before each scheduled appointment, and on the day. The calendar file holds the dates you entered.")
+            Text(model.tr("With notifications allowed in Settings, iPhone reminds you 7 days and 1 day before each scheduled appointment, and on the day. The calendar file holds the dates you entered."))
                 .font(.meta).foregroundStyle(OS.muted)
         }
         .card()
@@ -95,12 +95,13 @@ struct JourneyView: View {
         return [MilestoneKey.bio, .interview, .oath].compactMap { k in
             let s = j[k]
             guard PENDING_STATES.contains(s.status), !s.date.isEmpty else { return nil }
-            return CalendarEvent(uid: "\(k.rawValue)-\(s.date)", date: s.date, summary: "\(milestone(k).title) (OathSteps)", description: "Date entered by you. Confirm the time and location on your USCIS notice.")
+            return CalendarEvent(uid: "\(k.rawValue)-\(s.date)", date: s.date, summary: "\(model.tr(milestone(k).title)) (OathSteps)", description: model.tr("Date entered by you. Confirm the time and location on your USCIS notice."))
         }
     }
 }
 
 private struct MilestoneRow: View {
+    @Environment(AppModel.self) private var model
     let title: String
     let label: String
     let slot: Slot
@@ -112,7 +113,7 @@ private struct MilestoneRow: View {
     private var pending: Bool { PENDING_STATES.contains(slot.status) }
     private var noted: Bool { NOTED_STATES.contains(slot.status) }
     private var color: Color { done ? OS.forest : pending ? OS.tealStrong : noted ? OS.amber : OS.muted }
-    private var dateText: String { !slot.date.isEmpty ? "\(fmtDate(slot.date)) · Manually entered" : slot.status == "reused" ? "No appointment · Manually entered" : "No date entered" }
+    private var dateText: String { !slot.date.isEmpty ? model.tr("{date} · Manually entered", ["date": model.studyDate(slot.date)]) : model.tr(slot.status == "reused" ? "No appointment · Manually entered" : "No date entered") }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -134,7 +135,7 @@ private struct MilestoneRow: View {
             .padding(.bottom, last ? 4 : 16)
             .accessibilityElement(children: .combine)
             Spacer(minLength: 4)
-            Button("Edit", action: edit).buttonStyle(.ghost).accessibilityLabel("Edit \(title)")
+            Button(model.tr("Edit"), action: edit).buttonStyle(.ghost).accessibilityLabel(model.tr("Edit {title}", ["title": title]))
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -167,13 +168,13 @@ struct GuideView: View {
         ScrollViewReader { proxy in
             Page {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Preparation guide").font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
-                    Text("Your notices always come first.").foregroundStyle(OS.muted)
+                    Text(model.tr("Preparation guide")).font(.h1).foregroundStyle(OS.ink).accessibilityAddTraits(.isHeader)
+                    Text(model.tr("Your notices always come first.")).foregroundStyle(OS.muted)
                 }
                 ForEach(guide.stages) { stage in
                     let doneCount = stage.items.filter { model.data.checklist[$0.id]?.completedAt != nil }.count
                     VStack(alignment: .leading, spacing: 0) {
-                        SectionHeader(title: stage.title, trailing: "\(doneCount) of \(stage.items.count) done").padding(.bottom, 8)
+                        SectionHeader(title: stage.title, trailing: model.tr("{done} of {total} done", ["done": model.number(doneCount), "total": model.number(stage.items.count)])).padding(.bottom, 8)
                         ForEach(stage.items) { item in
                             Divider()
                             itemRow(item, guide: guide).id(item.id)
@@ -182,14 +183,14 @@ struct GuideView: View {
                     .card()
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("About this guide").font(.body.weight(.semibold))
-                    Text(reviewLine(guide.review))
+                    Text(model.tr("About this guide")).font(.body.weight(.semibold))
+                    Text(reviewLine(guide.review, model.words))
                 }
                 .foregroundStyle(OS.ink)
                 .card(.amber)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Questions about your own case?").font(.body.weight(.semibold))
-                    Text("Ask an immigration attorney or accredited representative.")
+                    Text(model.tr("Questions about your own case?")).font(.body.weight(.semibold))
+                    Text(model.tr("Ask an immigration attorney or accredited representative."))
                     ExternalLink(title: "USCIS: find legal services", url: AppConfig.legalHelpURL)
                 }
                 .foregroundStyle(OS.ink)
@@ -203,7 +204,7 @@ struct GuideView: View {
                 withAnimation { proxy.scrollTo(open, anchor: .top) }
             }
         }
-        .navigationTitle("Guide")
+        .navigationTitle(model.tr("Guide"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $sheet) { k in
             switch k {
@@ -220,7 +221,7 @@ struct GuideView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 4) {
                 Toggle(isOn: Binding(get: { done }, set: { _ in toggleDone(item) })) {
-                    Text(item.text).strikethrough(done).foregroundStyle(done ? OS.muted : OS.ink)
+                    Text(model.tr(item.text)).strikethrough(done).foregroundStyle(done ? OS.muted : OS.ink)
                 }
                 .toggleStyle(CheckToggle())
                 .accessibilityIdentifier("task-\(item.id)")
@@ -231,19 +232,19 @@ struct GuideView: View {
                 } label: {
                     Image(systemName: "chevron.down").rotationEffect(.degrees(isOpen ? 180 : 0)).foregroundStyle(OS.control).frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("\(isOpen ? "Hide" : "Show") details: \(item.text)")
+                .accessibilityLabel(model.tr(isOpen ? "Hide details: {task}" : "Show details: {task}", ["task": model.tr(item.text)]))
                 .accessibilityIdentifier("details-\(item.id)")
             }
             if isOpen {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(item.why).foregroundStyle(OS.ink)
+                    Text(model.tr(item.why)).foregroundStyle(OS.ink)
                     if let action = item.action, let label = item.actionLabel {
-                        Button(label) { act(action) }.buttonStyle(.secondary)
+                        Button(model.tr(label)) { act(action) }.buttonStyle(.secondary)
                     }
                     ForEach(item.links, id: \.self) { key in
                         if let src = guide.sources[key] { ExternalLink(title: src.label, url: src.url) }
                     }
-                    Toggle("Remind me", isOn: Binding(get: { entry?.remind ?? false }, set: { _ in toggleRemind(item) }))
+                    Toggle(model.tr("Remind me"), isOn: Binding(get: { entry?.remind ?? false }, set: { _ in toggleRemind(item) }))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(OS.ink)
                         .accessibilityIdentifier("remind-\(item.id)")
@@ -269,7 +270,7 @@ struct GuideView: View {
         let remind = cur?.remind ?? false
         model.update { $0.setChecklist(ChecklistEntry(itemId: item.id, completedAt: was ? nil : nowIso(), remind: remind)) }
         if !was {
-            model.say("Marked done: \(item.text)") { [weak model] in
+            model.say(model.tr("Marked done: {task}", ["task": model.tr(item.text)])) { [weak model] in
                 model?.update { $0.setChecklist(ChecklistEntry(itemId: item.id, completedAt: nil, remind: remind)) }
             }
         }
@@ -285,12 +286,11 @@ struct GuideView: View {
 }
 
 /// "Reviewed …" or "Draft, not expert-reviewed." plus the source check date, as on the web.
-func reviewLine(_ r: ReviewInfo) -> String {
-    let reviewed: String
-    if r.humanReviewed {
-        reviewed = "Reviewed" + (r.humanReviewedAt.map { " \(fmtDate($0))" } ?? "") + (r.reviewerCredential.map { " by \($0)" } ?? "") + "."
-    } else {
-        reviewed = "Draft, not expert-reviewed."
-    }
-    return reviewed + (r.reviewedAt.map { " Sources checked \(fmtDate($0))." } ?? "")
+func reviewLine(_ r: ReviewInfo, _ words: Words) -> String {
+    reviewedBy(r, at: r.humanReviewedAt, otherwise: "Draft, not expert-reviewed.", words) + (r.reviewedAt.map { " " + words.tr("Sources checked {date}.", ["date": words.date($0)]) } ?? "")
+}
+
+func reviewedBy(_ r: ReviewInfo, at: DateOnly?, otherwise: String, _ words: Words) -> String {
+    guard r.humanReviewed else { return words.tr(otherwise) }
+    return words.tr("Reviewed {date} by {reviewer}.", ["date": at.map(words.date) ?? "", "reviewer": r.reviewerCredential ?? ""])
 }

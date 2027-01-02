@@ -22,7 +22,7 @@ test.describe("settings, data controls and offline", () => {
     await page.getByLabel("Quiet until").selectOption("21");
     await expect(errorLine(page)).toContainText("Start and end can’t be the same time.");
     await page.getByLabel("Quiet until").selectOption("8");
-    await expect(page.getByText("2 study reminders on")).toBeVisible();
+    await expect(page.getByText("Study reminders on: 2")).toBeVisible();
 
     // Export
     await page.getByTestId("export-json").click();

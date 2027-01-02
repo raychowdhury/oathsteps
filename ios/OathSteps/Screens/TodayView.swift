@@ -109,7 +109,7 @@ struct TodayView: View {
                 HStack(alignment: .top, spacing: 12) {
                     ZStack {
                         Circle().fill(t.done ? OS.teal : OS.surface).overlay(Circle().strokeBorder(t.done ? OS.teal : OS.control, lineWidth: 1.5))
-                        if t.done { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(.white) } else { Text("\(i + 1)").font(.subheadline.weight(.bold)).foregroundStyle(OS.ink) }
+                        if t.done { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(.white) } else { Text(model.number(i + 1)).font(.subheadline.weight(.bold)).foregroundStyle(OS.ink) }
                     }
                     .frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 2) {
@@ -119,7 +119,7 @@ struct TodayView: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(t.done ? "Done: " : "")\(t.title). \(t.why). \(t.time)")
+                .accessibilityLabel("\(t.done ? model.tr("Done:") + " " : "")\(t.title). \(t.why). \(t.time)")
                 .accessibilityIdentifier("plan-\(t.key.rawValue)")
             }
             if planDone {
@@ -147,7 +147,7 @@ struct TodayView: View {
                     NavigationLink(value: Destination.session(.weak)) { RowLabel(icon: "flag", title: model.data.profile.studyLanguage == .bn ? model.tr("Review {count} answers to try again", ["count": model.number(unc.count)]) : "Review \(unc.count) answer\(unc.count == 1 ? "" : "s") to try again", subtitle: model.tr("Not sure or missed"), tone: .amber) }
                 }
                 if let w = lastWr, w.outcome != .correct {
-                    NavigationLink(value: Destination.writing) { RowLabel(icon: "pencil", title: model.tr("Writing: try one more sentence"), subtitle: "Last try \(fmtLocalDay(w.at)): \(w.text)") }
+                    NavigationLink(value: Destination.writing) { RowLabel(icon: "pencil", title: model.tr("Writing: try one more sentence"), subtitle: model.tr("Last try {date}: {result}", ["date": model.localDay(w.at), "result": model.words.saved(w.text)])) }
                 }
                 if !saved.isEmpty {
                     NavigationLink(value: Destination.session(.saved)) { RowLabel(icon: "bookmark", title: model.data.profile.studyLanguage == .bn ? model.tr("{count} saved questions", ["count": model.number(saved.count)]) : "\(saved.count) saved question\(saved.count == 1 ? "" : "s")", subtitle: model.tr("Saved by you")) }

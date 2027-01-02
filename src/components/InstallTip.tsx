@@ -35,13 +35,13 @@ export function InstallTip({ before = false }: { before?: boolean }) {
   const how = "Tap Share (on newer iPhones it is under the ⋯ button), then Add to Home Screen.";
   return (
     <div className="o-card o-card-guide" data-testid="install-tip">
-      <div className="o-strong">{before ? "On iPhone or iPad? Add OathSteps to your Home Screen first" : "Keep your progress on this device"}</div>
-      <div>Safari can clear saved progress if you don’t open OathSteps for about a week. The Home Screen app keeps it.</div>
-      <div>{how}</div>
+      <div className="o-strong">{before ? tr("On iPhone or iPad? Add OathSteps to your Home Screen first") : tr("Keep your progress on this device")}</div>
+      <div>{tr("Safari can clear saved progress if you don’t open OathSteps for about a week. The Home Screen app keeps it.")}</div>
+      <div>{tr(how)}</div>
       <div className="o-meta">
         {before
-          ? "Do it before you start: progress made in Safari does not move to the Home Screen app."
-          : "The Home Screen app starts empty. To bring your progress along, create a free account in Settings here, then sign in from the app."}
+          ? tr("Do it before you start: progress made in Safari does not move to the Home Screen app.")
+          : tr("The Home Screen app starts empty. To bring your progress along, create a free account in Settings here, then sign in from the app.")}
       </div>
       <button className="o-btn o-btn-s" type="button" onClick={dismiss} style={{ alignSelf: "flex-start" }}>
         {tr("Got it")}</button>

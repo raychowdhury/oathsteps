@@ -1,9 +1,9 @@
 "use client";
+import { useI18n } from "@/i18n/LanguageProvider";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import type { ChecklistEntry } from "@/domain/types";
-import { fmtDate } from "@/domain/validation";
 import { guide, sourceFor, type GuideItem } from "@/lib/guide";
 import { getProfile, listChecklist, setChecklist } from "@/lib/store/repo";
 import { nowIso } from "@/lib/store/events";
@@ -14,6 +14,7 @@ import { useToast } from "@/components/Overlay";
 import { ExtLink, Screen } from "@/components/Screen";
 
 function GuideInner() {
+  const { tr, showDate } = useI18n();
   const params = useSearchParams();
   const router = useRouter();
   const { toast } = useToast();
@@ -36,7 +37,7 @@ function GuideInner() {
     const was = Boolean(cur?.completedAt);
     const remind = cur?.remind ?? false;
     await write({ itemId: t.id, completedAt: was ? null : nowIso(), remind });
-    if (!was) toast(`Marked done: ${t.text}`, () => write({ itemId: t.id, completedAt: null, remind }));
+    if (!was) toast(tr("Marked done: {task}", { task: tr(t.text) }), () => write({ itemId: t.id, completedAt: null, remind }));
   };
   const toggleRemind = async (t: GuideItem) => {
     const cur = byId.get(t.id);
@@ -55,8 +56,8 @@ function GuideInner() {
     <Screen title="Journey" tab="journey" back="/journey" showSettings={false}>
       <div className="o-page">
         <div className="o-stack-s">
-          <h1 className="o-h1">Preparation guide</h1>
-          <p className="o-help">Your notices always come first.</p>
+          <h1 className="o-h1">{tr("Preparation guide")}</h1>
+          <p className="o-help">{tr("Your notices always come first.")}</p>
         </div>
         <div className="o-cols">
           <div className="o-stack">
@@ -66,10 +67,10 @@ function GuideInner() {
                 <section key={stage.id} className="o-card" style={{ gap: 0 }} aria-labelledby={`stage-${stage.id}`}>
                   <div className="o-sec-h" style={{ marginBottom: ".5em" }}>
                     <h2 id={`stage-${stage.id}`} className="o-h2">
-                      {stage.title}
+                      {tr(stage.title)}
                     </h2>
                     <span className="o-meta">
-                      {doneCount} of {stage.items.length} done
+                      {tr("{done} of {total} done", { done: doneCount, total: stage.items.length })}
                     </span>
                   </div>
                   {stage.items.map((t) => {
@@ -81,13 +82,13 @@ function GuideInner() {
                         <div className="o-row" style={{ alignItems: "flex-start" }}>
                           <label className="o-check o-grow">
                             <input type="checkbox" checked={isDone} onChange={() => toggleDone(t)} />
-                            <span style={isDone ? { color: "var(--mut)", textDecoration: "line-through" } : undefined}>{t.text}</span>
+                            <span style={isDone ? { color: "var(--mut)", textDecoration: "line-through" } : undefined}>{tr(t.text)}</span>
                           </label>
                           <button
                             className="o-iconbtn"
                             type="button"
                             aria-expanded={isOpen}
-                            aria-label={`${isOpen ? "Hide" : "Show"} details: ${t.text}`}
+                            aria-label={tr(isOpen ? "Hide details: {task}" : "Show details: {task}", { task: tr(t.text) })}
                             onClick={() => {
                               const n = new Set(open);
                               if (n.has(t.id)) n.delete(t.id);
@@ -100,10 +101,10 @@ function GuideInner() {
                         </div>
                         {isOpen && (
                           <div className="o-stack-s o-reveal" style={{ padding: "0 0 .75em 2.125em" }}>
-                            <p>{t.why}</p>
+                            <p>{tr(t.why)}</p>
                             {t.action && (
                               <button className="o-btn o-btn-s" type="button" onClick={() => act(t)} style={{ alignSelf: "flex-start" }}>
-                                {t.actionLabel}
+                                {tr(t.actionLabel ?? "")}
                               </button>
                             )}
                             {t.links.map((k) => {
@@ -117,7 +118,7 @@ function GuideInner() {
                             <label className="o-switch">
                               <input type="checkbox" role="switch" checked={Boolean(entry?.remind)} onChange={() => toggleRemind(t)} />
                               <span className="o-switch-ui" />
-                              <span>Remind me</span>
+                              <span>{tr("Remind me")}</span>
                             </label>
                           </div>
                         )}
@@ -130,17 +131,17 @@ function GuideInner() {
           </div>
           <div className="o-stack">
             <div className="o-card o-card-amber">
-              <div className="o-strong">About this guide</div>
+              <div className="o-strong">{tr("About this guide")}</div>
               <div>
-                {guide.review.humanReviewed ? `Reviewed${guide.review.humanReviewedAt ? ` ${fmtDate(guide.review.humanReviewedAt)}` : ""}${guide.review.reviewerCredential ? ` by ${guide.review.reviewerCredential}` : ""}.` : "Draft, not expert-reviewed."} Sources checked {fmtDate(guide.review.reviewedAt)}.
+                {guide.review.humanReviewed ? tr("Reviewed {date} by {reviewer}.", { date: showDate(guide.review.humanReviewedAt), reviewer: guide.review.reviewerCredential ?? "" }) : tr("Draft, not expert-reviewed.")} {tr("Sources checked {date}.", { date: showDate(guide.review.reviewedAt) })}
               </div>
             </div>
             <div className="o-card o-card-guide">
-              <div className="o-strong">Questions about your own case?</div>
-              <div>Ask an immigration attorney or accredited representative.</div>
+              <div className="o-strong">{tr("Questions about your own case?")}</div>
+              <div>{tr("Ask an immigration attorney or accredited representative.")}</div>
             </div>
             <Link href="/journey" className="o-btn o-btn-g" style={{ alignSelf: "flex-start" }}>
-              Back to your journey
+              {tr("Back to your journey")}
             </Link>
           </div>
         </div>
